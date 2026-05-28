@@ -1,10 +1,3 @@
-//
-//  solo_levelingApp.swift
-//  solo-leveling
-//
-//  Created by Oleg Raskin on 27/05/2026.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -12,9 +5,25 @@ import SwiftData
 struct solo_levelingApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            UserProfile.self,
+            TrainingProtocol.self,
+            TrainingExercise.self,
+            ExerciseProgress.self,
+            TrainingCompletion.self,
+            ExerciseSetLog.self,
+            CardioProtocol.self,
+            CardioSession.self,
+            CardioProgress.self,
+            DailyQuest.self,
+            DailyQuestCompletion.self,
+            PenaltyReport.self,
+            ActivityLog.self,
+            Reward.self,
+            RewardRedemption.self,
+            FoodEntry.self,
+            NutritionGoal.self
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let modelConfiguration = ModelConfiguration("ShadowFitTrainingV2", schema: schema, isStoredInMemoryOnly: false)
 
         do {
             return try ModelContainer(for: schema, configurations: [modelConfiguration])
