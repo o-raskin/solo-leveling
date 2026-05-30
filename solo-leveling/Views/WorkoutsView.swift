@@ -22,7 +22,7 @@ struct WorkoutsView: View {
                                 exerciseCount: exercises.filter { $0.sessionID == session.id }.count
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(DashboardStatButtonStyle())
                     }
                 }
                 .padding()

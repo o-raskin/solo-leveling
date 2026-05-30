@@ -13,7 +13,6 @@
           "value" : "dark"
         }
       ],
-      "filename" : "icon3-dark.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +24,6 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "icon3-tint.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"

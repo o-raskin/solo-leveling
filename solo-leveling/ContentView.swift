@@ -3,6 +3,14 @@ import SwiftData
 import UniformTypeIdentifiers
 import UIKit
 
+enum HapticFeedback {
+    static func strongImpact() {
+        let generator = UIImpactFeedbackGenerator(style: .heavy)
+        generator.prepare()
+        generator.impactOccurred(intensity: 1.0)
+    }
+}
+
 struct ContentView: View {
     var body: some View {
         RootTabView()
@@ -95,6 +103,9 @@ struct RootTabView: View {
                 .tag(AppTab.profile)
         }
         .tint(AppTheme.cyan)
+        .onChange(of: selectedTab) { _, _ in
+            HapticFeedback.strongImpact()
+        }
         .task { SeedDataService.seedIfNeeded(modelContext: modelContext) }
     }
 }
@@ -165,10 +176,143 @@ struct StatCardView: View {
 
 struct DashboardStatButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .brightness(configuration.isPressed ? 0.08 : 0)
-            .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(.easeOut(duration: 0.06), value: configuration.isPressed)
+        StrongHapticButtonStyleBody(label: configuration.label, isPressed: configuration.isPressed)
+    }
+}
+
+private struct StrongHapticButtonStyleBody<Label: View>: View {
+    let label: Label
+    let isPressed: Bool
+    @State private var wasPressed = false
+
+    var body: some View {
+        label
+            .brightness(isPressed ? 0.08 : 0)
+            .opacity(isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: 0.06), value: isPressed)
+            .onChange(of: isPressed) { _, newValue in
+                if newValue && !wasPressed {
+                    HapticFeedback.strongImpact()
+                }
+                wasPressed = newValue
+            }
+    }
+}
+
+private struct BreathingGlowModifier: ViewModifier {
+    let tint: Color
+    @State private var isGlowing = false
+
+    func body(content: Content) -> some View {
+        content
+            .shadow(color: tint.opacity(isGlowing ? 0.58 : 0.08), radius: isGlowing ? 30 : 8, y: 8)
+            .shadow(color: tint.opacity(isGlowing ? 0.26 : 0.04), radius: isGlowing ? 12 : 3, y: 3)
+            .animation(.easeInOut(duration: 1.55).repeatForever(autoreverses: true), value: isGlowing)
+            .onAppear {
+                isGlowing = true
+            }
+            .onDisappear {
+                isGlowing = false
+            }
+    }
+}
+
+private struct RedeemableRewardGlowModifier: ViewModifier {
+    let isActive: Bool
+    @State private var isGlowing = false
+
+    private var yellowGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                AppTheme.warning,
+                Color.yellow.opacity(0.92),
+                Color.white.opacity(0.78),
+                AppTheme.warning
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(
+                        yellowGradient,
+                        lineWidth: isActive ? 2.2 : 0
+                    )
+                    .opacity(isActive ? (isGlowing ? 0.92 : 0.34) : 0)
+            )
+            .shadow(color: AppTheme.warning.opacity(isActive ? (isGlowing ? 0.58 : 0.12) : 0), radius: isGlowing ? 28 : 8, y: 8)
+            .shadow(color: Color.yellow.opacity(isActive ? (isGlowing ? 0.26 : 0.05) : 0), radius: isGlowing ? 14 : 4, y: 4)
+            .animation(.easeInOut(duration: 1.45).repeatForever(autoreverses: true), value: isGlowing)
+            .onAppear {
+                if isActive {
+                    isGlowing = true
+                }
+            }
+            .onChange(of: isActive) { _, newValue in
+                isGlowing = newValue
+            }
+    }
+}
+
+private struct RedeemButtonShimmerModifier: ViewModifier {
+    let isActive: Bool
+    @State private var isHighlighted = false
+
+    private var borderGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                AppTheme.warning.opacity(0.45),
+                Color.yellow.opacity(0.95),
+                Color.white.opacity(0.86),
+                Color.yellow.opacity(0.95),
+                AppTheme.warning.opacity(0.45)
+            ],
+            startPoint: isHighlighted ? .topTrailing : .bottomLeading,
+            endPoint: isHighlighted ? .bottomLeading : .topTrailing
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .buttonBorderShape(.roundedRectangle(radius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(borderGradient, lineWidth: isActive ? 1.6 : 0)
+                    .opacity(isActive ? (isHighlighted ? 0.95 : 0.48) : 0)
+                    .allowsHitTesting(false)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Color.white.opacity(isActive && isHighlighted ? 0.28 : 0), lineWidth: 0.8)
+                    .blur(radius: 0.7)
+                    .allowsHitTesting(false)
+            )
+            .animation(.easeInOut(duration: 1.65).repeatForever(autoreverses: true), value: isHighlighted)
+            .onAppear {
+                guard isActive else { return }
+                isHighlighted = true
+            }
+            .onChange(of: isActive) { _, newValue in
+                isHighlighted = newValue
+            }
+    }
+}
+
+extension View {
+    func breathingGlow(tint: Color) -> some View {
+        modifier(BreathingGlowModifier(tint: tint))
+    }
+
+    func redeemableRewardGlow(active: Bool) -> some View {
+        modifier(RedeemableRewardGlowModifier(isActive: active))
+    }
+
+    func redeemButtonShimmer(active: Bool) -> some View {
+        modifier(RedeemButtonShimmerModifier(isActive: active))
     }
 }
 
@@ -178,14 +322,16 @@ struct PrimaryActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            action()
+        } label: {
             Label(title, systemImage: systemImage)
                 .font(.headline.weight(.black))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardStatButtonStyle())
         .foregroundStyle(.white)
         .background(AppTheme.glowGradient)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -419,13 +565,13 @@ struct TrainingView: View {
                 Text("Week \(week)").font(.headline.weight(.black)).foregroundStyle(AppTheme.cyan)
                 ForEach(protocols.filter { $0.weekNumber == week }) { training in
                     let trainingStatus = status(for: training)
-                    if canStart(training) {
+                    if canOpen(training) {
                         NavigationLink {
                             TrainingDetailView(training: training)
                         } label: {
                             TrainingProtocolCard(training: training, exerciseCount: exercises.filter { $0.trainingProtocol?.id == training.id }.count, status: trainingStatus)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(DashboardStatButtonStyle())
                     } else {
                         TrainingProtocolCard(training: training, exerciseCount: exercises.filter { $0.trainingProtocol?.id == training.id }.count, status: trainingStatus)
                             .opacity(0.62)
@@ -460,12 +606,31 @@ struct TrainingView: View {
 
     private func status(for training: TrainingProtocol) -> String {
         if training.trainingNumber == profile?.currentTrainingIndex { return "recommended" }
-        if completions.contains(where: { $0.trainingProtocol?.id == training.id }) { return "completed" }
+        if isCompletedInCurrentCycle(training) { return "completed" }
         return "locked"
     }
 
-    private func canStart(_ training: TrainingProtocol) -> Bool {
-        training.trainingNumber == profile?.currentTrainingIndex
+    private func canOpen(_ training: TrainingProtocol) -> Bool {
+        training.trainingNumber == profile?.currentTrainingIndex || isCompletedInCurrentCycle(training)
+    }
+
+    private func isCompletedInCurrentCycle(_ training: TrainingProtocol) -> Bool {
+        completions.contains {
+            $0.trainingProtocol?.id == training.id &&
+            isInCurrentTrainingCycle($0)
+        }
+    }
+
+    private func isInCurrentTrainingCycle(_ completion: TrainingCompletion) -> Bool {
+        guard let cycleStart = currentCycleStartedAt else { return true }
+        return completion.completedAt > cycleStart
+    }
+
+    private var currentCycleStartedAt: Date? {
+        completions
+            .filter { $0.trainingProtocol?.trainingNumber == 11 }
+            .map(\.completedAt)
+            .max()
     }
 }
 
@@ -479,7 +644,7 @@ struct TrainingProtocolCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(training.title).font(.headline.weight(.black)).foregroundStyle(AppTheme.textPrimary)
-                    Text("Week \(training.weekNumber) • \(exerciseCount) exercises • +\(training.baseXP) base XP")
+                    Text("\(exerciseCount) exercises • +\(training.baseXP) base XP")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
@@ -491,12 +656,21 @@ struct TrainingProtocolCard: View {
     }
 }
 
+struct ExerciseSetSnapshot {
+    let setNumber: Int
+    let weight: Double?
+    let reps: Int?
+    let durationSeconds: Int?
+    let isExtraSet: Bool
+}
+
 struct ExerciseExecutionState {
     var completedSets = 0
     var extraSets = 0
     var actualWeight: Double?
     var actualReps: Int?
     var actualDurationSeconds: Int?
+    var setSnapshots: [ExerciseSetSnapshot] = []
     var didIncreaseWeight = false
     var hasWeightProgression = false
     var isClosed = false
@@ -681,6 +855,8 @@ struct ExerciseExecutionCardView: View {
                             isCloseRevealed = false
                             dragOffset = 0
                         }
+                    } else if isGuideExpanded {
+                        return
                     } else {
                         onSelect()
                     }
@@ -690,6 +866,7 @@ struct ExerciseExecutionCardView: View {
                 .simultaneousGesture(closeRevealGesture)
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.25).onEnded { _ in
                     if !isInteractionSuppressed {
+                        HapticFeedback.strongImpact()
                         onShowGuide()
                     }
                 })
@@ -718,9 +895,6 @@ struct ExerciseExecutionCardView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 5) {
                     PillView(text: progress?.rankCode ?? "E", tint: state.hasWeightProgression ? AppTheme.warning : AppTheme.blue)
-                    Text("\(state.completedSets + state.extraSets)/\(exercise.plannedSets)")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
 
@@ -728,40 +902,22 @@ struct ExerciseExecutionCardView: View {
                 SuggestedWeightRow(text: "System suggestion: \(suggestion)")
             }
 
-            ExerciseProgressBar(plannedSets: exercise.plannedSets, completedSets: state.completedSets, extraSets: state.extraSets)
+            ExerciseProgressBar(
+                plannedSets: exercise.plannedSets,
+                completedSets: state.completedSets,
+                extraSets: state.extraSets,
+                hasWeightIncrease: state.hasWeightProgression
+            )
 
             if state.isClosed {
                 Text("Closed for today")
                     .font(.caption.weight(.black))
                     .foregroundStyle(AppTheme.textSecondary)
-            } else if isSelected {
+            } else if isSelected && !isGuideExpanded {
                 if !exercise.notes.isEmpty {
                     Text(exercise.notes)
                         .font(.caption)
                         .foregroundStyle(AppTheme.warning)
-                }
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(state.completedSets >= exercise.plannedSets ? "Add extra set" : "Complete set")
-                            .font(.caption.weight(.black))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(state.completedSets >= exercise.plannedSets ? "Extra XP counts first 3" : "Logs one completed planned set")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    Spacer()
-                    Button(action: state.completedSets >= exercise.plannedSets ? onAddExtraSet : onCompleteSet) {
-                        Image(systemName: "plus")
-                            .font(.headline.weight(.black))
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(
-                                Circle().fill(state.completedSets >= exercise.plannedSets ? AnyShapeStyle(AppTheme.warning) : AnyShapeStyle(AppTheme.glowGradient))
-                            )
-                            .shadow(color: (state.completedSets >= exercise.plannedSets ? AppTheme.warning : AppTheme.cyan).opacity(0.32), radius: 12)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -819,7 +975,9 @@ struct ExerciseExecutionCardView: View {
     }
 
     private func swipeActionButton(title: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            action()
+        } label: {
             VStack(spacing: 7) {
                 Image(systemName: icon)
                     .font(.title3.weight(.black))
@@ -850,7 +1008,7 @@ struct ExerciseExecutionCardView: View {
             .shadow(color: tint.opacity(0.22), radius: 12, y: 6)
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardStatButtonStyle())
     }
 
     private var planLine: String {
@@ -937,41 +1095,92 @@ struct ExerciseProgressBar: View {
     let plannedSets: Int
     let completedSets: Int
     let extraSets: Int
+    let hasWeightIncrease: Bool
 
-    private var plannedProgress: Double {
-        guard plannedSets > 0 else { return 0 }
-        return min(Double(completedSets) / Double(plannedSets), 1)
+    private var plannedCompleted: Int { min(completedSets, plannedSets) }
+    private var hasExtra: Bool { extraSets > 0 }
+    private var plannedColor: AnyShapeStyle {
+        hasWeightIncrease ? AnyShapeStyle(AppTheme.warning) : AnyShapeStyle(AppTheme.glowGradient)
     }
-
-    private var extraProgress: Double {
-        min(Double(extraSets) / 3, 1)
+    private var extraColor: Color {
+        hasWeightIncrease ? .red : AppTheme.warning
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             GeometryReader { proxy in
-                let plannedWidth = proxy.size.width * 0.76
-                let extraWidth = proxy.size.width * 0.24
-                HStack(spacing: 0) {
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(0.10))
-                        Rectangle().fill(AppTheme.glowGradient).frame(width: plannedWidth * plannedProgress)
+                let width = proxy.size.width
+                let totalUnits = max(plannedSets + extraSets, 1)
+                let plannedSegmentWidth = hasExtra ? width * Double(plannedSets) / Double(totalUnits) : width
+                let extraSegmentWidth = hasExtra ? width * Double(extraSets) / Double(totalUnits) : 0
+                let plannedFillWidth = hasExtra ? plannedSegmentWidth : plannedSegmentWidth * plannedRatio
+                let showPlannedLabel = plannedSegmentWidth >= 34
+                let showExtraLabel = extraSegmentWidth >= 38
+
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.10))
+
+                    HStack(spacing: 0) {
+                        ZStack {
+                            Rectangle()
+                                .fill(plannedColor)
+                                .frame(width: plannedFillWidth)
+                                .frame(maxWidth: plannedSegmentWidth, alignment: .leading)
+                            if showPlannedLabel {
+                                Text(plannedLabel)
+                                    .font(.caption2.weight(.black))
+                                    .foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                            }
+                        }
+                        .frame(width: plannedSegmentWidth, alignment: .leading)
+                        .clipped()
+
+                        if hasExtra {
+                            ZStack {
+                                Rectangle()
+                                    .fill(extraColor)
+                                if showExtraLabel {
+                                    Text(extraLabel)
+                                        .font(.caption2.weight(.black))
+                                        .foregroundStyle(.white)
+                                        .minimumScaleFactor(0.72)
+                                        .lineLimit(1)
+                                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                                }
+                            }
+                            .frame(width: extraSegmentWidth)
+                        }
                     }
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(extraSets > 0 ? 0.10 : 0.04))
-                        Rectangle().fill(AppTheme.warning).frame(width: extraWidth * extraProgress)
+                    .clipShape(Capsule())
+
+                    if !hasExtra && !showPlannedLabel {
+                        Text(plannedLabel)
+                            .font(.caption2.weight(.black))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                     }
                 }
                 .clipShape(Capsule())
             }
-            .frame(height: 10)
+            .frame(height: 18)
 
-            if extraSets > 0 {
-                Text("Extra sets: \(extraSets) logged • XP counts first 3")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.warning)
-            }
         }
+    }
+
+    private var plannedRatio: Double {
+        guard plannedSets > 0 else { return 0 }
+        return min(Double(plannedCompleted) / Double(plannedSets), 1)
+    }
+
+    private var plannedLabel: String {
+        hasExtra ? "\(plannedSets)/\(plannedSets)" : "\(plannedCompleted)/\(plannedSets)"
+    }
+
+    private var extraLabel: String {
+        "\(extraSets)"
     }
 }
 
@@ -1069,7 +1278,12 @@ struct WeightIncreaseSheet: View {
                 weightText = currentWeight.map { ProgressionService.formatWeight($0) } ?? ""
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        HapticFeedback.strongImpact()
+                        dismiss()
+                    }
+                }
             }
         }
     }
@@ -1107,7 +1321,9 @@ struct ExerciseGuideFloatingPanel: View {
 
                 Spacer()
 
-                Button(action: onClose) {
+                Button {
+                    onClose()
+                } label: {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.black))
                         .foregroundStyle(AppTheme.textSecondary)
@@ -1115,7 +1331,7 @@ struct ExerciseGuideFloatingPanel: View {
                         .background(Color.white.opacity(0.08))
                         .clipShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardStatButtonStyle())
             }
 
             Rectangle()
@@ -1249,12 +1465,90 @@ struct RestTimerView: View {
     }
 }
 
+struct FloatingSetActionBar: View {
+    let title: String
+    let subtitle: String
+    let tint: Color
+    let action: () -> Void
+    @State private var isGlowing = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(subtitle)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+
+            Spacer()
+
+            Button(action: action) {
+                Image(systemName: "plus")
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(tint))
+                    .shadow(color: tint.opacity(isGlowing ? 0.72 : 0.12), radius: isGlowing ? 28 : 8, y: 8)
+                    .shadow(color: tint.opacity(isGlowing ? 0.34 : 0.05), radius: isGlowing ? 10 : 2, y: 2)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(DashboardStatButtonStyle())
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.elevatedSurface.opacity(0.98))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(tint.opacity(0.44), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.42), radius: 22, y: 12)
+        .shadow(color: tint.opacity(isGlowing ? 0.58 : 0.08), radius: isGlowing ? 30 : 8, y: 8)
+        .shadow(color: tint.opacity(isGlowing ? 0.26 : 0.04), radius: isGlowing ? 12 : 3, y: 3)
+        .animation(.easeInOut(duration: 1.55).repeatForever(autoreverses: true), value: isGlowing)
+        .onAppear {
+            isGlowing = true
+        }
+        .onDisappear {
+            isGlowing = false
+        }
+    }
+}
+
+private struct InteractivePopGestureDisabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        UIViewController()
+    }
+
+    func updateUIViewController(_ viewController: UIViewController, context: Context) {
+        DispatchQueue.main.async {
+            viewController.navigationController?.interactivePopGestureRecognizer?.isEnabled = false
+        }
+    }
+
+    static func dismantleUIViewController(_ viewController: UIViewController, coordinator: ()) {
+        viewController.navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+    }
+}
+
+private extension View {
+    func disablesInteractivePopGesture() -> some View {
+        background(InteractivePopGestureDisabler().frame(width: 0, height: 0))
+    }
+}
+
 struct TrainingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
     @Query(sort: \TrainingExercise.orderIndex) private var allExercises: [TrainingExercise]
     @Query private var progressRecords: [ExerciseProgress]
+    @Query(sort: \TrainingCompletion.completedAt, order: .reverse) private var completions: [TrainingCompletion]
+    @Query private var setLogs: [ExerciseSetLog]
     let training: TrainingProtocol
     @State private var selectedExerciseID: UUID?
     @State private var states: [UUID: ExerciseExecutionState] = [:]
@@ -1264,13 +1558,34 @@ struct TrainingDetailView: View {
     @State private var showSystemMessage = false
     @State private var result: ProtocolCompletionResult?
     @State private var guideContext: ExerciseGuideContext?
+    @State private var isExerciseScrollLocked = false
 
     private var exercises: [TrainingExercise] { allExercises.filter { $0.trainingProtocol?.id == training.id }.sorted { $0.orderIndex < $1.orderIndex } }
     private var isRecommendedProtocol: Bool { training.trainingNumber == profiles.first?.currentTrainingIndex }
+    private var isCompletedProtocol: Bool {
+        completions.contains {
+            $0.trainingProtocol?.id == training.id &&
+            isInCurrentTrainingCycle($0)
+        }
+    }
+    private var completedProtocolLog: TrainingCompletion? {
+        completions.first {
+            $0.trainingProtocol?.id == training.id &&
+            isInCurrentTrainingCycle($0)
+        }
+    }
+    private var selectedExercise: TrainingExercise? {
+        if let exercise = guideContext?.exercise {
+            return exercise
+        }
+        guard let selectedExerciseID else { return nil }
+        return exercises.first { $0.id == selectedExerciseID }
+    }
 
     var body: some View {
         ZStack {
-        ScrollView {
+            ScrollViewReader { scrollProxy in
+                ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(training.title).font(.largeTitle.weight(.black)).foregroundStyle(AppTheme.textPrimary)
@@ -1299,19 +1614,15 @@ struct TrainingDetailView: View {
                             progress: progress(for: exercise),
                             state: states[exercise.id] ?? initialState(for: exercise),
                             isSelected: selectedExerciseID == exercise.id,
-                            onSelect: { selectedExerciseID = exercise.id },
+                            onSelect: {
+                                selectExercise(exercise.id, scrollProxy: scrollProxy)
+                            },
                             onCompleteSet: { completeSet(for: exercise, isExtra: false) },
                             onAddExtraSet: { completeSet(for: exercise, isExtra: true) },
                             onIncrease: { weightIncreaseContext = WeightIncreaseContext(exercise: exercise, currentWeight: states[exercise.id]?.actualWeight ?? exercise.plannedWeightValue) },
                             onClose: { closeExercise(exercise) },
                             onShowGuide: {
-                                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
-                                    selectedExerciseID = exercise.id
-                                    let feedback = UIImpactFeedbackGenerator(style: .heavy)
-                                    feedback.prepare()
-                                    feedback.impactOccurred(intensity: 1.0)
-                                    guideContext = ExerciseGuideContext(exercise: exercise, guide: ExerciseGuideProvider.guide(for: exercise))
-                                }
+                                openGuide(for: exercise, scrollProxy: scrollProxy)
                             },
                             guide: isExpandedGuide ? guideContext?.guide : nil,
                             isAnyGuideExpanded: guideContext != nil,
@@ -1323,12 +1634,65 @@ struct TrainingDetailView: View {
                         .blur(radius: guideContext != nil && !isExpandedGuide ? 4 : 0)
                         .opacity(guideContext != nil && !isExpandedGuide ? 0.38 : 1)
                         .zIndex(isExpandedGuide ? 40 : 0)
+                        .id(exercise.id)
                     }
 
                     PrimaryActionButton(title: "Complete Protocol", systemImage: "checkmark.seal.fill") { completeProtocol() }
                         .blur(radius: guideContext == nil ? 0 : 4)
                         .opacity(guideContext == nil ? 1 : 0.38)
                         .disabled(guideContext != nil)
+
+                    if selectedExerciseID != nil {
+                        Color.clear.frame(height: 96)
+                    }
+                } else if isCompletedProtocol {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("[System] Protocol Completed")
+                            .font(.headline.weight(.black))
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Text("This protocol is available for review only. Continue with Training \(profiles.first?.currentTrainingIndex ?? training.trainingNumber) to log new work.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .shadowFitCard()
+
+                    ForEach(exercises) { exercise in
+                        let logs = completedSetLogs(for: exercise)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(exercise.name)
+                                        .font(.headline.weight(.black))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                    Text("Planned: \(exercise.plannedWeightText) • \(exercise.plannedDurationSeconds.map { "\($0)s" } ?? exercise.plannedRepsText) • \(exercise.plannedSets) sets • RPE \(exercise.plannedRPE)")
+                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                }
+                                Spacer()
+                                PillView(text: "review", tint: .green)
+                            }
+
+                            if !exercise.notes.isEmpty {
+                                Text(exercise.notes)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.warning)
+                            }
+
+                            if logs.isEmpty {
+                                Label("No logged sets found for this exercise.", systemImage: "info.circle.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            } else {
+                                VStack(spacing: 8) {
+                                    ForEach(logs) { log in
+                                        completedSetLogRow(log)
+                                    }
+                                }
+                                .padding(.top, 2)
+                            }
+                        }
+                        .shadowFitCard()
+                    }
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("[System] Protocol Locked")
@@ -1356,6 +1720,7 @@ struct TrainingDetailView: View {
             }
             .padding()
         }
+        .scrollDisabled(isExerciseScrollLocked)
         .background {
             if guideContext != nil {
                 Color.black.opacity(0.28)
@@ -1364,6 +1729,17 @@ struct TrainingDetailView: View {
             }
         }
         .animation(.easeOut(duration: 0.16), value: guideContext?.id)
+            }
+
+            if guideContext != nil {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        closeGuide()
+                    }
+                    .zIndex(45)
+            }
 
             if showSystemMessage {
                 Color.black.opacity(0.52)
@@ -1377,10 +1753,26 @@ struct TrainingDetailView: View {
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
                 .zIndex(60)
             }
+
+            if let exercise = selectedExercise, let state = states[exercise.id], !state.isClosed {
+                FloatingSetActionBar(
+                    title: state.completedSets >= exercise.plannedSets ? "Add extra set" : "Complete set",
+                    subtitle: state.completedSets >= exercise.plannedSets ? "Extra set \(state.extraSets + 1)" : "Set \(state.completedSets + 1) of \(exercise.plannedSets)",
+                    tint: state.completedSets >= exercise.plannedSets ? AppTheme.warning : AppTheme.cyan
+                ) {
+                    completeSet(for: exercise, isExtra: state.completedSets >= exercise.plannedSets)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 18)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(50)
+            }
         }
         .navigationTitle("Protocol Detail")
         .navigationBarTitleDisplayMode(.inline)
         .shadowFitBackground()
+        .disablesInteractivePopGesture()
         .onAppear { initializeDrafts() }
         .fullScreenCover(item: $restTimerContext) { context in
             RestTimerView(context: context) { restTimerContext = nil }
@@ -1402,32 +1794,212 @@ struct TrainingDetailView: View {
         for exercise in exercises where states[exercise.id] == nil {
             states[exercise.id] = initialState(for: exercise)
         }
-        selectedExerciseID = selectedExerciseID ?? exercises.first?.id
+    }
+
+    private func selectExercise(_ id: UUID, scrollProxy: ScrollViewProxy) {
+        if selectedExerciseID == id {
+            withAnimation(.easeOut(duration: 0.18)) {
+                selectedExerciseID = nil
+                isExerciseScrollLocked = false
+            }
+            return
+        }
+
+        isExerciseScrollLocked = false
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.88)) {
+            selectedExerciseID = id
+        }
+        centerExercise(id, scrollProxy: scrollProxy, shouldLockAfterScroll: false)
+    }
+
+    private func openGuide(for exercise: TrainingExercise, scrollProxy: ScrollViewProxy) {
+        isExerciseScrollLocked = false
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+            selectedExerciseID = exercise.id
+            guideContext = ExerciseGuideContext(exercise: exercise, guide: ExerciseGuideProvider.guide(for: exercise))
+        }
+        centerExercise(exercise.id, scrollProxy: scrollProxy, shouldLockAfterScroll: true)
+    }
+
+    private func centerExercise(_ id: UUID, scrollProxy: ScrollViewProxy, shouldLockAfterScroll: Bool) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(140))
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
+                scrollProxy.scrollTo(id, anchor: .center)
+            }
+            try? await Task.sleep(for: .milliseconds(260))
+            if shouldLockAfterScroll && selectedExerciseID == id {
+                isExerciseScrollLocked = true
+            }
+        }
     }
 
     private func closeGuide() {
         withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
             guideContext = nil
+            isExerciseScrollLocked = false
         }
     }
 
+    private func isInCurrentTrainingCycle(_ completion: TrainingCompletion) -> Bool {
+        guard let cycleStart = currentCycleStartedAt else { return true }
+        return completion.completedAt > cycleStart
+    }
+
+    private var currentCycleStartedAt: Date? {
+        completions
+            .filter { $0.trainingProtocol?.trainingNumber == 11 }
+            .map(\.completedAt)
+            .max()
+    }
+
     private func initialState(for exercise: TrainingExercise) -> ExerciseExecutionState {
-        ExerciseExecutionState(actualWeight: exercise.plannedWeightValue, actualReps: exercise.plannedRepsMax ?? exercise.plannedRepsMin, actualDurationSeconds: exercise.plannedDurationSeconds)
+        let latestLog = latestCompletedSetLog(for: exercise)
+        let progress = progress(for: exercise)
+        return ExerciseExecutionState(
+            actualWeight: latestLog?.actualWeightValue ?? progress?.lastUsedWeightValue ?? progress?.bestWeightValue ?? exercise.plannedWeightValue,
+            actualReps: latestLog?.actualReps ?? progress?.bestReps ?? exercise.plannedRepsMax ?? exercise.plannedRepsMin,
+            actualDurationSeconds: latestLog?.actualDurationSeconds ?? progress?.bestDurationSeconds ?? exercise.plannedDurationSeconds
+        )
+    }
+
+    private func latestCompletedSetLog(for exercise: TrainingExercise) -> ExerciseSetLog? {
+        setLogs
+            .filter { normalizedExerciseName($0.exerciseName) == normalizedExerciseName(exercise.name) && $0.wasCompleted }
+            .sorted {
+                let lhsDate = $0.trainingCompletion?.completedAt ?? .distantPast
+                let rhsDate = $1.trainingCompletion?.completedAt ?? .distantPast
+                if lhsDate == rhsDate {
+                    return $0.setNumber > $1.setNumber
+                }
+                return lhsDate > rhsDate
+            }
+            .first
+    }
+
+    private func refreshFutureBaselines(after sourceExercise: TrainingExercise, using sourceState: ExerciseExecutionState) {
+        for exercise in exercises where exercise.orderIndex > sourceExercise.orderIndex && normalizedExerciseName(exercise.name) == normalizedExerciseName(sourceExercise.name) {
+            let currentState = states[exercise.id] ?? initialState(for: exercise)
+            guard currentState.completedSets == 0,
+                  currentState.extraSets == 0,
+                  !currentState.didIncreaseWeight,
+                  !currentState.isClosed
+            else { continue }
+
+            var updatedState = currentState
+            updatedState.actualWeight = sourceState.actualWeight
+            updatedState.actualReps = sourceState.actualReps
+            updatedState.actualDurationSeconds = sourceState.actualDurationSeconds
+            states[exercise.id] = updatedState
+        }
+    }
+
+    private func normalizedExerciseName(_ name: String) -> String {
+        name
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "°", with: "")
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "/", with: " ")
+            .split(separator: " ")
+            .joined(separator: " ")
+    }
+
+    private func completedSetLogs(for exercise: TrainingExercise) -> [ExerciseSetLog] {
+        guard let completedProtocolLog else { return [] }
+        return setLogs
+            .filter {
+                $0.trainingCompletion?.id == completedProtocolLog.id &&
+                $0.exerciseName == exercise.name &&
+                $0.wasCompleted
+            }
+            .sorted { $0.setNumber < $1.setNumber }
+    }
+
+    private func completedSetLogRow(_ log: ExerciseSetLog) -> some View {
+        HStack(spacing: 10) {
+            Text(log.isExtraSet ? "+\(log.setNumber)" : "\(log.setNumber)")
+                .font(.caption.weight(.black))
+                .foregroundStyle(.white)
+                .frame(width: 34, height: 28)
+                .background(log.isExtraSet ? AppTheme.warning.opacity(0.86) : AppTheme.blue.opacity(0.86))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(completedSetPrimaryText(log))
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(completedSetSecondaryText(log))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+
+            Spacer()
+
+            if log.causedWeightIncrease {
+                Image(systemName: "arrow.up.forward")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AppTheme.warning)
+            }
+
+            if log.xpEarned > 0 {
+                Text("+\(log.xpEarned) XP")
+                    .font(.caption2.weight(.black))
+                    .foregroundStyle(AppTheme.warning)
+            }
+        }
+        .padding(10)
+        .background(AppTheme.surface.opacity(0.62))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func completedSetPrimaryText(_ log: ExerciseSetLog) -> String {
+        let weight = log.actualWeightText.map { "\($0) kg" } ?? "Bodyweight"
+        if let reps = log.actualReps {
+            return "\(weight) • \(reps) reps"
+        }
+        if let duration = log.actualDurationSeconds {
+            return "\(weight) • \(duration)s"
+        }
+        return weight
+    }
+
+    private func completedSetSecondaryText(_ log: ExerciseSetLog) -> String {
+        var parts = [log.isExtraSet ? "Extra set" : "Completed set"]
+        if log.pointsEarned > 0 {
+            parts.append(String(format: "%.1f pts", log.pointsEarned))
+        }
+        if log.causedWeightIncrease {
+            parts.append("weight increased")
+        }
+        return parts.joined(separator: " • ")
     }
 
     private func progress(for exercise: TrainingExercise) -> ExerciseProgress? {
-        progressRecords.first { $0.exerciseName == exercise.name }
+        progressRecords.first { normalizedExerciseName($0.exerciseName) == normalizedExerciseName(exercise.name) }
     }
 
     private func completeSet(for exercise: TrainingExercise, isExtra: Bool) {
         var state = states[exercise.id] ?? initialState(for: exercise)
         guard !state.isClosed else { return }
-        if isExtra || state.completedSets >= exercise.plannedSets {
+        let setNumber = state.completedSets + state.extraSets + 1
+        let willBeExtra = isExtra || state.completedSets >= exercise.plannedSets
+        if willBeExtra {
             state.extraSets += 1
         } else {
             state.completedSets += 1
         }
+        state.setSnapshots.append(
+            ExerciseSetSnapshot(
+                setNumber: setNumber,
+                weight: state.actualWeight,
+                reps: state.actualReps,
+                durationSeconds: state.actualDurationSeconds,
+                isExtraSet: willBeExtra
+            )
+        )
         states[exercise.id] = state
+        refreshFutureBaselines(after: exercise, using: state)
         selectedExerciseID = exercise.id
         restTimerContext = RestTimerContext(exerciseName: exercise.name, completedSetNumber: state.completedSets + state.extraSets)
     }
@@ -1449,9 +2021,10 @@ struct TrainingDetailView: View {
         state.didIncreaseWeight = true
         state.hasWeightProgression = newWeight > oldWeight
         states[exercise.id] = state
+        refreshFutureBaselines(after: exercise, using: state)
         selectedExerciseID = exercise.id
 
-        let progress = progressRecords.first { $0.exerciseName == exercise.name } ?? ExerciseProgress(exerciseName: exercise.name)
+        let progress = progress(for: exercise) ?? ExerciseProgress(exerciseName: exercise.name)
         if progress.completionsCount == 0 { modelContext.insert(progress) }
         progress.lastUsedWeightValue = newWeight
         if newWeight > (progress.bestWeightValue ?? exercise.plannedWeightValue ?? 0) {
@@ -1484,32 +2057,79 @@ struct TrainingDetailView: View {
 
         for exercise in completedExercises {
             let state = states[exercise.id] ?? initialState(for: exercise)
-            let progress = progressRecords.first { $0.exerciseName == exercise.name } ?? ExerciseProgress(exerciseName: exercise.name)
+            let progress = progress(for: exercise) ?? ExerciseProgress(exerciseName: exercise.name)
             if progress.completionsCount == 0 { modelContext.insert(progress) }
-            let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: state.completedSets, extraSets: state.extraSets, weight: state.actualWeight, reps: state.actualReps, durationSeconds: state.actualDurationSeconds, didIncreaseWeight: state.didIncreaseWeight)
-            exerciseXP += result.xp
-            progressionBonus += max(0, result.xp - ((state.completedSets + min(state.extraSets, 3)) * 10))
-            messages.append(contentsOf: result.messages.map { "\(exercise.name): \($0)" })
             let totalSets = state.completedSets + state.extraSets
-            for setNumber in 1...max(totalSets, 1) {
-                let isExtra = setNumber > exercise.plannedSets
-                modelContext.insert(ExerciseSetLog(trainingCompletion: completion, exerciseName: exercise.name, setNumber: setNumber, actualWeightValue: state.actualWeight, actualWeightText: state.actualWeight.map { ProgressionService.formatWeight($0) }, actualReps: state.actualReps, actualDurationSeconds: state.actualDurationSeconds, wasCompleted: setNumber <= totalSets, isExtraSet: isExtra, causedWeightIncrease: state.didIncreaseWeight, pointsEarned: isExtra ? 1.5 : 1, xpEarned: setNumber == 1 ? result.xp : 0))
+            let setSnapshots = completedSnapshots(for: exercise, state: state)
+            let scoringWeight = setSnapshots.compactMap(\.weight).max() ?? state.actualWeight
+            let scoringReps = setSnapshots.compactMap(\.reps).max() ?? state.actualReps
+            let scoringDuration = setSnapshots.compactMap(\.durationSeconds).max() ?? state.actualDurationSeconds
+            let totalVolume = volume(for: setSnapshots, exercise: exercise)
+            let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: state.completedSets, extraSets: state.extraSets, weight: scoringWeight, reps: scoringReps, durationSeconds: scoringDuration, didIncreaseWeight: state.didIncreaseWeight, totalVolume: totalVolume)
+            exerciseXP += result.xp
+            let baselineExerciseXP = (min(state.completedSets, exercise.plannedSets) * 10) + (min(state.extraSets, 3) * 12) + (state.completedSets >= exercise.plannedSets ? 20 : 0)
+            progressionBonus += max(0, result.xp - baselineExerciseXP)
+            messages.append(contentsOf: result.messages.map { "\(exercise.name): \($0)" })
+            for snapshot in setSnapshots {
+                modelContext.insert(ExerciseSetLog(trainingCompletion: completion, exerciseName: exercise.name, setNumber: snapshot.setNumber, actualWeightValue: snapshot.weight, actualWeightText: snapshot.weight.map { ProgressionService.formatWeight($0) }, actualReps: snapshot.reps, actualDurationSeconds: snapshot.durationSeconds, wasCompleted: snapshot.setNumber <= totalSets, isExtraSet: snapshot.isExtraSet, causedWeightIncrease: state.didIncreaseWeight && snapshot.weight == scoringWeight, pointsEarned: snapshot.isExtraSet ? 1.5 : 1, xpEarned: snapshot.setNumber == 1 ? result.xp : 0))
             }
         }
 
         let perfectBonus = perfectCompletion ? 25 : 0
-        let tokens = 1 + (perfectBonus > 0 ? 1 : 0)
-        let totalXP = training.baseXP + exerciseXP + perfectBonus
-        completion.totalXPEarned = totalXP
+        let rawTokens = 1 + (perfectBonus > 0 ? 1 : 0)
+        let rawTotalXP = training.baseXP + exerciseXP + perfectBonus
+        let settlement = ProgressionService.settleTrainingRewards(for: profile, rawXP: rawTotalXP, rawTokens: rawTokens, wasPerfectCompletion: perfectCompletion)
+        completion.totalXPEarned = settlement.finalXP
         completion.exerciseXPEarned = exerciseXP
         completion.progressionBonusXPEarned = progressionBonus + perfectBonus
-        completion.rewardTokensEarned = tokens
-        ProgressionService.addXP(to: profile, xp: totalXP, tokens: tokens)
+        completion.rewardTokensEarned = settlement.finalTokens
         if training.trainingNumber == profile.currentTrainingIndex {
             profile.currentTrainingIndex = ProgressionService.nextTrainingIndex(after: training.orderIndex)
         }
-        modelContext.insert(ActivityLog(type: "trainingCompleted", title: training.title, details: "Strength protocol completed", xpDelta: totalXP, tokenDelta: tokens))
-        result = ProtocolCompletionResult(trainingTitle: training.title, weekNumber: training.weekNumber, totalXP: totalXP, tokenReward: tokens, baseXP: training.baseXP, exerciseXP: exerciseXP, progressionBonus: progressionBonus, perfectBonus: perfectBonus, highlights: messages)
+        if settlement.debtPaid > 0 {
+            messages.append("[Penalty] \(settlement.debtPaid) reward token paid discipline debt")
+        }
+        if settlement.disciplineModifierBefore < 1.0 {
+            messages.append("[Penalty] XP adjusted by \(Int((settlement.disciplineModifierBefore * 100).rounded()))% discipline modifier")
+        }
+        modelContext.insert(ActivityLog(type: "trainingCompleted", title: training.title, details: "Strength protocol completed", xpDelta: settlement.finalXP, tokenDelta: settlement.finalTokens))
+        result = ProtocolCompletionResult(trainingTitle: training.title, weekNumber: training.weekNumber, totalXP: settlement.finalXP, tokenReward: settlement.finalTokens, baseXP: training.baseXP, exerciseXP: exerciseXP, progressionBonus: progressionBonus, perfectBonus: perfectBonus, highlights: messages)
+    }
+
+    private func completedSnapshots(for exercise: TrainingExercise, state: ExerciseExecutionState) -> [ExerciseSetSnapshot] {
+        let totalSets = state.completedSets + state.extraSets
+        let snapshots = state.setSnapshots.filter { $0.setNumber <= totalSets }.sorted { $0.setNumber < $1.setNumber }
+        guard snapshots.count == totalSets else {
+            return (1...max(totalSets, 1)).map { setNumber in
+                ExerciseSetSnapshot(
+                    setNumber: setNumber,
+                    weight: state.actualWeight,
+                    reps: state.actualReps,
+                    durationSeconds: state.actualDurationSeconds,
+                    isExtraSet: setNumber > exercise.plannedSets
+                )
+            }
+        }
+        return snapshots
+    }
+
+    private func volume(for snapshots: [ExerciseSetSnapshot], exercise: TrainingExercise) -> Double? {
+        if exercise.progressionType == "duration" {
+            let durations = snapshots.compactMap(\.durationSeconds)
+            guard !durations.isEmpty else { return nil }
+            return Double(durations.reduce(0, +))
+        }
+        if exercise.progressionType == "bodyweight" {
+            let reps = snapshots.compactMap(\.reps)
+            guard !reps.isEmpty else { return nil }
+            return Double(reps.reduce(0, +))
+        }
+        let setVolumes = snapshots.compactMap { snapshot -> Double? in
+            guard let weight = snapshot.weight, let reps = snapshot.reps else { return nil }
+            return weight * Double(reps)
+        }
+        guard !setVolumes.isEmpty else { return nil }
+        return setVolumes.reduce(0, +)
     }
 }
 
@@ -1683,7 +2303,12 @@ struct CardioLogView: View {
             .navigationBarTitleDisplayMode(.inline)
             .shadowFitBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        HapticFeedback.strongImpact()
+                        dismiss()
+                    }
+                }
             }
         }
     }
@@ -1780,6 +2405,7 @@ struct DailyQuestsView: View {
                                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 } else {
                                     PrimaryActionButton(title: "Complete Quest", systemImage: "checkmark.seal.fill") { complete(quest) }
+                                        .breathingGlow(tint: AppTheme.cyan)
                                 }
                             }
                             .shadowFitCard()
@@ -1988,7 +2614,9 @@ struct ResetProgressOverlay: View {
                 .foregroundStyle(AppTheme.textPrimary)
 
             HStack(spacing: 10) {
-                Button(action: onCancel) {
+                Button {
+                    onCancel()
+                } label: {
                     Text("Cancel")
                         .font(.headline.weight(.black))
                         .frame(maxWidth: .infinity)
@@ -1997,10 +2625,12 @@ struct ResetProgressOverlay: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardStatButtonStyle())
                 .foregroundStyle(AppTheme.textPrimary)
 
-                Button(action: onConfirm) {
+                Button {
+                    onConfirm()
+                } label: {
                     Text("Reset")
                         .font(.headline.weight(.black))
                         .frame(maxWidth: .infinity)
@@ -2009,7 +2639,7 @@ struct ResetProgressOverlay: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardStatButtonStyle())
                 .foregroundStyle(.white)
             }
         }
@@ -2035,16 +2665,16 @@ struct PenaltyReportView: View {
     @State private var penaltyType = "missedStrengthTraining"
     @State private var reason = "Missed mandatory training"
     private let types: [(id: String, title: String, subtitle: String, icon: String, xp: String)] = [
-        ("missedStrengthTraining", "Missed Strength", "Mandatory protocol was missed.", "figure.strengthtraining.traditional", "-30 XP"),
-        ("missedCardioTraining", "Missed Cardio", "Weekly cardio target was missed.", "heart.slash.fill", "-20 XP"),
-        ("manual", "Manual Report", "Custom game-like penalty entry.", "exclamationmark.triangle.fill", "-10 XP")
+        ("missedStrengthTraining", "Missed Strength", "Avoidable mandatory protocol miss.", "figure.strengthtraining.traditional", "Scaled XP"),
+        ("missedCardioTraining", "Missed Cardio", "Avoidable weekly cardio miss.", "heart.slash.fill", "Scaled XP"),
+        ("manual", "Manual Report", "Self-issued discipline penalty.", "exclamationmark.triangle.fill", "Scaled XP")
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    reportHeader(title: "[Warning] Penalty Report", subtitle: "Manual debt report for missed mandatory training.", icon: "exclamationmark.triangle.fill", tint: .red)
+                    reportHeader(title: "[Warning] Penalty Report", subtitle: "Use this for avoidable misses. Urgent recovery should be marked as a rest day.", icon: "exclamationmark.triangle.fill", tint: .red)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Report Type")
@@ -2111,7 +2741,12 @@ struct PenaltyReportView: View {
             .navigationBarTitleDisplayMode(.inline)
             .shadowFitBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        HapticFeedback.strongImpact()
+                        dismiss()
+                    }
+                }
             }
         }
     }
@@ -2177,7 +2812,12 @@ struct RestDayReportView: View {
             .navigationBarTitleDisplayMode(.inline)
             .shadowFitBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        HapticFeedback.strongImpact()
+                        dismiss()
+                    }
+                }
             }
         }
     }
@@ -2311,13 +2951,18 @@ struct RewardsView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(AppTheme.warning)
                 Spacer()
-                Button("Redeem") { redeem(reward) }
+                Button("Redeem") {
+                    HapticFeedback.strongImpact()
+                    redeem(reward)
+                }
                     .buttonStyle(.borderedProminent)
                     .tint(canRedeem ? AppTheme.purple : .gray)
+                    .redeemButtonShimmer(active: canRedeem)
                     .disabled(!canRedeem)
             }
         }
         .shadowFitCard()
+        .redeemableRewardGlow(active: canRedeem)
     }
 
     private func redeem(_ reward: Reward) {
@@ -2356,7 +3001,10 @@ struct CalendarLogView: View {
 
     private var monthHeader: some View {
         HStack {
-            Button { visibleMonth = Calendar.current.date(byAdding: .month, value: -1, to: visibleMonth) ?? visibleMonth } label: {
+            Button {
+                HapticFeedback.strongImpact()
+                visibleMonth = Calendar.current.date(byAdding: .month, value: -1, to: visibleMonth) ?? visibleMonth
+            } label: {
                 Image(systemName: "chevron.left")
             }
             Spacer()
@@ -2364,7 +3012,10 @@ struct CalendarLogView: View {
                 .font(.title2.weight(.black))
                 .foregroundStyle(AppTheme.textPrimary)
             Spacer()
-            Button { visibleMonth = Calendar.current.date(byAdding: .month, value: 1, to: visibleMonth) ?? visibleMonth } label: {
+            Button {
+                HapticFeedback.strongImpact()
+                visibleMonth = Calendar.current.date(byAdding: .month, value: 1, to: visibleMonth) ?? visibleMonth
+            } label: {
                 Image(systemName: "chevron.right")
             }
         }
@@ -2384,9 +3035,11 @@ struct CalendarLogView: View {
 
     private var monthGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
-            ForEach(monthCells, id: \.self) { date in
+            ForEach(Array(monthCells.enumerated()), id: \.offset) { _, date in
                 if let date {
-                    Button { selectedDate = date } label: {
+                    Button {
+                        selectedDate = date
+                    } label: {
                         VStack(spacing: 5) {
                             Text("\(Calendar.current.component(.day, from: date))")
                                 .font(.subheadline.weight(.black))
@@ -2398,7 +3051,7 @@ struct CalendarLogView: View {
                         .background(dayBackground(date))
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(DashboardStatButtonStyle())
                 } else {
                     Color.clear.frame(height: 46)
                 }
@@ -2667,7 +3320,7 @@ struct ProfileView: View {
                                         .background(AppTheme.elevatedSurface)
                                         .clipShape(RoundedRectangle(cornerRadius: 14))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(DashboardStatButtonStyle())
                                 .foregroundStyle(AppTheme.textPrimary)
 
                                 Button(role: .destructive) {
@@ -2681,7 +3334,7 @@ struct ProfileView: View {
                                         .background(Color.red.opacity(0.18))
                                         .clipShape(RoundedRectangle(cornerRadius: 14))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(DashboardStatButtonStyle())
                                 .foregroundStyle(Color.red.opacity(0.95))
                             }
                         }

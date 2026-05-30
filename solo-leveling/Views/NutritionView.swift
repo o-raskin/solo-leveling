@@ -23,6 +23,7 @@ struct NutritionView: View {
             .navigationTitle("Nutrition")
             .toolbar {
                 Button {
+                    HapticFeedback.strongImpact()
                     showingForm = true
                 } label: {
                     Label("Add Meal", systemImage: "plus")

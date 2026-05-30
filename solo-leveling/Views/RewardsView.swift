@@ -30,7 +30,9 @@ struct RewardsView: View {
             .navigationTitle("Reward Shop")
             .shadowFitBackground()
             .alert("Reward Redeemed", isPresented: $showRedeemedAlert) {
-                Button("Done", role: .cancel) { }
+                Button("Done", role: .cancel) {
+                    HapticFeedback.strongImpact()
+                }
             } message: {
                 Text(redeemedTitle)
             }

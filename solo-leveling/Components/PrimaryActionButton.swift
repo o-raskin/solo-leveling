@@ -12,7 +12,7 @@ struct PrimaryActionButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardStatButtonStyle())
         .foregroundStyle(.white)
         .background(AppTheme.glowGradient)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

@@ -60,7 +60,9 @@ struct WorkoutDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .shadowFitBackground()
         .alert("Quest Completed", isPresented: $showCompletionAlert) {
-            Button("Claim", role: .cancel) { }
+            Button("Claim", role: .cancel) {
+                HapticFeedback.strongImpact()
+            }
         } message: {
             if let completionResult {
                 Text("+\(completionResult.xpEarned) XP\n+\(completionResult.bonusTokensEarned) Token")

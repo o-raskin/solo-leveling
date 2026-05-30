@@ -38,18 +38,24 @@ enum SeedDataService {
     }
 
     private static func seedRewardsIfNeeded(modelContext: ModelContext) {
-        let descriptor = FetchDescriptor<Reward>()
-        let count = (try? modelContext.fetchCount(descriptor)) ?? 0
-        guard count == 0 else { return }
+        let removedRewardTitles = Set(["One Episode Reward", "One Hour Gaming", "No Dishwashing Day"])
+        let rewards = (try? modelContext.fetch(FetchDescriptor<Reward>())) ?? []
 
-        [
+        for reward in rewards where removedRewardTitles.contains(reward.title) {
+            modelContext.delete(reward)
+        }
+
+        let activeRewards = rewards.filter { !removedRewardTitles.contains($0.title) }
+        let desiredRewards = [
             Reward(title: "Cheat Meal", description: "Cash in for a planned meal off the standard plan.", costTokens: 5, category: "Food"),
             Reward(title: "Coffee Shop Session", description: "Take your next focus block to a favorite cafe.", costTokens: 3, category: "Lifestyle"),
-            Reward(title: "One Episode Reward", description: "Watch one episode guilt-free after a completed arc.", costTokens: 2, category: "Entertainment"),
-            Reward(title: "One Hour Gaming", description: "Trade tokens for a focused gaming session.", costTokens: 4, category: "Entertainment"),
-            Reward(title: "No Dishwashing Day", description: "Skip the sink duty for one day.", costTokens: 6, category: "Home"),
             Reward(title: "Desired Purchase Fund", description: "Put progress toward something you have wanted.", costTokens: 10, category: "Shopping"),
-            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 15, category: "Travel")
-        ].forEach(modelContext.insert)
+            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 15, category: "Travel"),
+            Reward(title: "Buy Game", description: "Trade discipline for a game purchase.", costTokens: 15, category: "Entertainment")
+        ]
+
+        for desiredReward in desiredRewards where !activeRewards.contains(where: { $0.title == desiredReward.title }) {
+            modelContext.insert(desiredReward)
+        }
     }
 }

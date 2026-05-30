@@ -32,10 +32,16 @@ struct FoodEntryFormView: View {
             .navigationTitle("Log Meal")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        HapticFeedback.strongImpact()
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
+                    Button("Save") {
+                        HapticFeedback.strongImpact()
+                        save()
+                    }
                         .disabled(!canSave)
                 }
             }

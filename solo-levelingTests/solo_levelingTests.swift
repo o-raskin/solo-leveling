@@ -91,9 +91,10 @@ struct solo_levelingTests {
 
         let penalty = ProgressionService.applyPenalty(to: profile, type: "missedStrengthTraining")
 
-        #expect(penalty == -30)
+        #expect(penalty == -60)
         #expect(profile.penaltyDebt == 1)
-        #expect(profile.currentXP == 20)
+        #expect(abs(profile.disciplineModifier - 0.85) < 0.001)
+        #expect(profile.currentXP == 0)
     }
 
     @Test func missedCardioAddsPenaltyDebtAndXPpenalty() {
@@ -101,9 +102,40 @@ struct solo_levelingTests {
 
         let penalty = ProgressionService.applyPenalty(to: profile, type: "missedCardioTraining")
 
-        #expect(penalty == -20)
+        #expect(penalty == -40)
         #expect(profile.penaltyDebt == 1)
-        #expect(profile.currentXP == 30)
+        #expect(abs(profile.disciplineModifier - 0.85) < 0.001)
+        #expect(profile.currentXP == 10)
+    }
+
+    @Test func missedTrainingPenaltyScalesWithLevelRequirement() {
+        let strengthProfile = UserProfile(level: 20, currentXP: 500)
+        let cardioProfile = UserProfile(level: 20, currentXP: 500)
+
+        let strengthPenalty = ProgressionService.applyPenalty(to: strengthProfile, type: "missedStrengthTraining")
+        let cardioPenalty = ProgressionService.applyPenalty(to: cardioProfile, type: "missedCardioTraining")
+
+        #expect(strengthPenalty == -Int((Double(ProgressionService.xpNeeded(for: 20)) * 0.15).rounded()))
+        #expect(cardioPenalty == -Int((Double(ProgressionService.xpNeeded(for: 20)) * 0.10).rounded()))
+        #expect(abs(strengthProfile.disciplineModifier - 0.85) < 0.001)
+        #expect(abs(cardioProfile.disciplineModifier - 0.85) < 0.001)
+    }
+
+    @Test func repeatedMissesIncreasePenaltyByDebtSeries() {
+        let profile = UserProfile(currentXP: 500)
+
+        let firstPenalty = ProgressionService.applyPenalty(to: profile, type: "missedStrengthTraining")
+        let secondPenalty = ProgressionService.applyPenalty(to: profile, type: "missedStrengthTraining")
+
+        #expect(firstPenalty == -60)
+        #expect(secondPenalty == -75)
+        #expect(profile.penaltyDebt == 2)
+    }
+
+    @Test func penaltySeriesMultiplierCapsAtDoublePenalty() {
+        #expect(ProgressionService.penaltySeriesMultiplier(forDebt: 0) == 1.0)
+        #expect(ProgressionService.penaltySeriesMultiplier(forDebt: 2) == 1.5)
+        #expect(ProgressionService.penaltySeriesMultiplier(forDebt: 8) == 2.0)
     }
 
     @Test func optionalDailyQuestRewardsDoNotChangeTrainingIndex() {
@@ -128,16 +160,42 @@ struct solo_levelingTests {
         #expect(available == 5)
     }
 
-    @Test func exerciseScoringCapsExtraSetsAndAppliesWeightMultiplier() {
+    @Test func exerciseScoringCapsExtraSetsAndUsesProgressionBonuses() {
         let protocolModel = TrainingProtocol(title: "Training 1", weekNumber: 1, trainingNumber: 1, orderIndex: 1, baseXP: 100)
         let exercise = TrainingExercise(trainingProtocol: protocolModel, name: "Chest press on machine", orderIndex: 1, plannedWeightText: "30", plannedWeightValue: 30, plannedRepsText: "8-10", plannedRepsMin: 8, plannedRepsMax: 10, plannedSets: 3, plannedRPE: 9, progressionType: "machine")
         let progress = ExerciseProgress(exerciseName: exercise.name, bestWeightValue: 30, bestReps: 10, bestVolume: 900)
 
-        let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: 3, extraSets: 4, weight: 33, reps: 10, durationSeconds: nil, didIncreaseWeight: true)
+        let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: 3, extraSets: 4, weight: 33, reps: 10, durationSeconds: nil, didIncreaseWeight: true, totalVolume: 990)
 
-        #expect(result.multiplier == 1.5)
-        #expect(result.xp >= 140)
+        #expect(result.multiplier == 1.0)
+        #expect(result.xp >= 100)
         #expect(progress.suggestedNextWeightValue != nil)
+        #expect(progress.bestVolume == 990)
+    }
+
+    @Test func bodyweightScoringUsesTotalRepsAsVolume() {
+        let protocolModel = TrainingProtocol(title: "Training 1", weekNumber: 1, trainingNumber: 1, orderIndex: 1, baseXP: 100)
+        let exercise = TrainingExercise(trainingProtocol: protocolModel, name: "Push-up", orderIndex: 1, plannedWeightText: "bodyweight", plannedRepsText: "8-10", plannedRepsMin: 8, plannedRepsMax: 10, plannedSets: 3, plannedRPE: 8, progressionType: "bodyweight")
+        let progress = ExerciseProgress(exerciseName: exercise.name, bestReps: 10, bestVolume: 30)
+
+        let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: 3, extraSets: 0, weight: nil, reps: 12, durationSeconds: nil, didIncreaseWeight: false, totalVolume: 36)
+
+        #expect(result.messages.contains("New reps PR"))
+        #expect(result.messages.contains("New volume PR"))
+        #expect(progress.bestVolume == 36)
+    }
+
+    @Test func penaltyDebtReducesTrainingXPAndConsumesTokensFirst() {
+        let profile = UserProfile(currentXP: 0, penaltyDebt: 1, disciplineModifier: 0.9)
+
+        let settlement = ProgressionService.settleTrainingRewards(for: profile, rawXP: 200, rawTokens: 2, wasPerfectCompletion: true)
+
+        #expect(settlement.finalXP == 180)
+        #expect(settlement.debtPaid == 1)
+        #expect(settlement.finalTokens == 1)
+        #expect(profile.penaltyDebt == 0)
+        #expect(profile.rewardTokens == 1)
+        #expect(abs(profile.disciplineModifier - 0.95) < 0.001)
     }
 
     @Test func setActionModeSwitchesAfterPlannedSets() {

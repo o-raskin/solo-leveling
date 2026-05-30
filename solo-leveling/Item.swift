@@ -11,10 +11,11 @@ final class UserProfile {
     var rankCode: String
     var rewardTokens: Int
     var penaltyDebt: Int
+    var disciplineModifier: Double = 1.0
     var currentTrainingIndex: Int
     var createdAt: Date
 
-    init(id: UUID = UUID(), displayName: String = "Hunter", level: Int = 1, currentXP: Int = 0, totalXP: Int = 0, rankCode: String = "E", rewardTokens: Int = 0, penaltyDebt: Int = 0, currentTrainingIndex: Int = 1, createdAt: Date = .now) {
+    init(id: UUID = UUID(), displayName: String = "Hunter", level: Int = 1, currentXP: Int = 0, totalXP: Int = 0, rankCode: String = "E", rewardTokens: Int = 0, penaltyDebt: Int = 0, disciplineModifier: Double = 1.0, currentTrainingIndex: Int = 1, createdAt: Date = .now) {
         self.id = id
         self.displayName = displayName
         self.level = level
@@ -23,6 +24,7 @@ final class UserProfile {
         self.rankCode = rankCode
         self.rewardTokens = rewardTokens
         self.penaltyDebt = penaltyDebt
+        self.disciplineModifier = disciplineModifier
         self.currentTrainingIndex = currentTrainingIndex
         self.createdAt = createdAt
     }
@@ -477,6 +479,14 @@ struct ExerciseScoringResult {
     var multiplier: Double
 }
 
+struct TrainingRewardSettlement {
+    var finalXP: Int
+    var finalTokens: Int
+    var debtPaid: Int
+    var disciplineModifierBefore: Double
+    var disciplineModifierAfter: Double
+}
+
 struct CardioXPResult {
     var sessionXP: Int
     var progressionBonusXP: Int
@@ -550,10 +560,39 @@ enum ProgressionService {
     }
 
     static func applyPenalty(to profile: UserProfile, type: String) -> Int {
-        let penalty = type == "missedCardioTraining" ? -20 : -30
-        profile.penaltyDebt += 1
+        let isCardioPenalty = type == "missedCardioTraining"
+        let basePenalty = isCardioPenalty ? 40 : 60
+        let percentage = isCardioPenalty ? 0.10 : 0.15
+        let scaledPenalty = Int((Double(xpNeeded(for: profile.level)) * percentage).rounded())
+        let streakMultiplier = penaltySeriesMultiplier(forDebt: profile.penaltyDebt)
+        let penalty = -Int((Double(max(basePenalty, scaledPenalty)) * streakMultiplier).rounded())
+        profile.penaltyDebt = min(profile.penaltyDebt + 1, 5)
+        profile.disciplineModifier = max(0.60, profile.disciplineModifier - 0.15)
         addXP(to: profile, xp: penalty)
         return penalty
+    }
+
+    static func penaltySeriesMultiplier(forDebt debt: Int) -> Double {
+        min(2.0, 1.0 + (Double(max(debt, 0)) * 0.25))
+    }
+
+    static func settleTrainingRewards(for profile: UserProfile, rawXP: Int, rawTokens: Int, wasPerfectCompletion: Bool) -> TrainingRewardSettlement {
+        let modifierBefore = profile.disciplineModifier
+        let finalXP = Int((Double(rawXP) * modifierBefore).rounded())
+        let debtPaid = min(max(profile.penaltyDebt, 0), max(rawTokens, 0))
+        let finalTokens = max(rawTokens - debtPaid, 0)
+
+        profile.penaltyDebt = max(profile.penaltyDebt - debtPaid, 0)
+        addXP(to: profile, xp: finalXP, tokens: finalTokens)
+        profile.disciplineModifier = min(1.0, profile.disciplineModifier + (wasPerfectCompletion ? 0.05 : 0.03))
+
+        return TrainingRewardSettlement(
+            finalXP: finalXP,
+            finalTokens: finalTokens,
+            debtPaid: debtPaid,
+            disciplineModifierBefore: modifierBefore,
+            disciplineModifierAfter: profile.disciplineModifier
+        )
     }
 
     static func canRedeem(_ reward: Reward, with profile: UserProfile) -> Bool {
@@ -642,50 +681,73 @@ enum ProgressionService {
         return currentWeight + increment
     }
 
-    static func scoreExerciseCompletion(progress: ExerciseProgress, exercise: TrainingExercise, completedSets: Int, extraSets: Int, weight: Double?, reps: Int?, durationSeconds: Int?, didIncreaseWeight: Bool) -> ExerciseScoringResult {
+    static func scoreExerciseCompletion(progress: ExerciseProgress, exercise: TrainingExercise, completedSets: Int, extraSets: Int, weight: Double?, reps: Int?, durationSeconds: Int?, didIncreaseWeight: Bool, totalVolume: Double? = nil) -> ExerciseScoringResult {
         let oldRank = progress.rankCode
-        let referenceWeight = progress.bestWeightValue ?? exercise.plannedWeightValue
+        let previousBestWeight = progress.bestWeightValue
+        let previousBestReps = progress.bestReps
+        let previousBestDuration = progress.bestDurationSeconds
+        let previousBestVolume = progress.bestVolume
         let cappedExtraSets = min(max(extraSets, 0), 3)
         let plannedCompleted = min(completedSets, exercise.plannedSets)
-        var points = Double(plannedCompleted)
+        let exerciseType = exercise.progressionType
+        let isDuration = exerciseType == "duration"
+        let isBodyweight = exerciseType == "bodyweight"
+        let isWeighted = !isDuration && !isBodyweight
+        var xp = plannedCompleted * 10
         var messages: [String] = []
 
         if plannedCompleted >= exercise.plannedSets {
-            points += 2
+            xp += 20
         }
-        points += Double(cappedExtraSets) * 1.5
-        if didIncreaseWeight {
-            points += 2
-            messages.append("Weight increased")
+        xp += cappedExtraSets * 12
+        if extraSets > cappedExtraSets {
+            messages.append("Extra set XP capped")
         }
 
-        let volume = weight.map { $0 * Double(reps ?? 0) * Double(max(completedSets + extraSets, 1)) }
-        if let weight, let best = progress.bestWeightValue, weight > best {
-            points += 3
+        let fallbackVolume: Double?
+        if isDuration {
+            fallbackVolume = durationSeconds.map(Double.init)
+        } else if isBodyweight {
+            fallbackVolume = reps.map { Double($0 * max(completedSets + extraSets, 1)) }
+        } else {
+            fallbackVolume = weight.map { $0 * Double(reps ?? 0) * Double(max(completedSets + extraSets, 1)) }
+        }
+        let volume = totalVolume ?? fallbackVolume
+
+        if didIncreaseWeight && isWeighted {
+            xp += 10
+            messages.append("Weight increased")
+        }
+        if isWeighted, let weight, let best = previousBestWeight, weight > best {
+            xp += 20
             messages.append("New weight PR")
-        } else if let weight, progress.bestWeightValue == nil, let planned = exercise.plannedWeightValue, weight > planned {
-            points += 3
+        } else if isWeighted, let weight, previousBestWeight == nil, let planned = exercise.plannedWeightValue, weight > planned {
+            xp += 20
             messages.append("New weight PR")
         }
-        if let reps, let best = progress.bestReps, reps > best {
-            points += 2
+        if !isDuration, let reps, let best = previousBestReps, reps > best {
+            xp += 15
             messages.append("New reps PR")
         }
-        if let durationSeconds, let best = progress.bestDurationSeconds, durationSeconds > best {
-            points += 2
+        if isDuration, let durationSeconds, let best = previousBestDuration, durationSeconds > best {
+            xp += 20
             messages.append("New duration PR")
         }
-        if let volume, let best = progress.bestVolume, volume > best {
-            points += 2
+        if let volume, let best = previousBestVolume, volume > best {
+            xp += 25
             messages.append("New volume PR")
         }
 
-        let multiplier = weightMultiplier(newWeight: weight, referenceWeight: referenceWeight)
-        let xpBeforeRank = Int((points * multiplier * 10).rounded())
-        progress.exerciseXP += xpBeforeRank
-        progress.bestWeightValue = maxOptional(progress.bestWeightValue, weight)
-        progress.bestReps = maxOptional(progress.bestReps, reps)
-        progress.bestDurationSeconds = maxOptional(progress.bestDurationSeconds, durationSeconds)
+        progress.exerciseXP += xp
+        if isWeighted {
+            progress.bestWeightValue = maxOptional(progress.bestWeightValue, weight)
+        }
+        if !isDuration {
+            progress.bestReps = maxOptional(progress.bestReps, reps)
+        }
+        if isDuration {
+            progress.bestDurationSeconds = maxOptional(progress.bestDurationSeconds, durationSeconds)
+        }
         progress.bestVolume = maxOptional(progress.bestVolume, volume)
         progress.lastUsedWeightValue = weight
         progress.lastCompletedSets = completedSets + extraSets
@@ -694,7 +756,7 @@ enum ProgressionService {
         progress.completionsCount += 1
         progress.lastCompletedAt = .now
 
-        if let weight, (extraSets > 0 || didIncreaseWeight || messages.contains("New weight PR")), exercise.progressionType != "bodyweight", exercise.progressionType != "duration" {
+        if let weight, isWeighted, (extraSets > 0 || didIncreaseWeight || messages.contains("New weight PR")) {
             let next = suggestedNextWeight(currentWeight: weight, progressionType: exercise.progressionType)
             progress.suggestedNextWeightValue = next
             progress.suggestedNextWeightText = "\(formatWeight(next)) kg"
@@ -702,16 +764,15 @@ enum ProgressionService {
         }
 
         progress.rankCode = masteryRank(for: progress.exerciseXP)
-        var finalXP = xpBeforeRank
+        var finalXP = xp
         let didRankUp = progress.rankCode != oldRank
         if didRankUp {
-            points += 5
             finalXP += 50
             progress.exerciseXP += 50
             progress.rankCode = masteryRank(for: progress.exerciseXP)
             messages.append("Exercise rank-up")
         }
-        return ExerciseScoringResult(points: points, xp: finalXP, messages: messages, didRankUp: didRankUp, multiplier: multiplier)
+        return ExerciseScoringResult(points: Double(finalXP) / 10, xp: finalXP, messages: messages, didRankUp: didRankUp, multiplier: 1.0)
     }
 
     static func formatWeight(_ value: Double) -> String {
@@ -871,16 +932,29 @@ enum SeedDataService {
     }
 
     private static func seedRewardsIfNeeded(modelContext: ModelContext) {
-        guard ((try? modelContext.fetchCount(FetchDescriptor<Reward>())) ?? 0) == 0 else { return }
-        [
+        syncRewardCatalog(modelContext: modelContext)
+    }
+
+    private static func syncRewardCatalog(modelContext: ModelContext) {
+        let removedRewardTitles = Set(["One Episode Reward", "One Hour Gaming", "No Dishwashing Day"])
+        let rewards = (try? modelContext.fetch(FetchDescriptor<Reward>())) ?? []
+
+        for reward in rewards where removedRewardTitles.contains(reward.title) {
+            modelContext.delete(reward)
+        }
+
+        let activeRewards = rewards.filter { !removedRewardTitles.contains($0.title) }
+        let desiredRewards = [
             Reward(title: "Cheat Meal", description: "Cash in for a planned meal off the standard plan.", costTokens: 5, category: "Food"),
             Reward(title: "Coffee Shop Session", description: "Take a focus block to a favorite cafe.", costTokens: 3, category: "Lifestyle"),
-            Reward(title: "One Episode Reward", description: "Watch one episode guilt-free after progress.", costTokens: 2, category: "Entertainment"),
-            Reward(title: "One Hour Gaming", description: "Trade tokens for a focused gaming session.", costTokens: 4, category: "Entertainment"),
-            Reward(title: "No Dishwashing Day", description: "Skip sink duty for one day.", costTokens: 6, category: "Home"),
             Reward(title: "Desired Purchase Fund", description: "Put progress toward something you have wanted.", costTokens: 10, category: "Shopping"),
-            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 15, category: "Travel")
-        ].forEach(modelContext.insert)
+            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 15, category: "Travel"),
+            Reward(title: "Buy Game", description: "Trade discipline for a game purchase.", costTokens: 15, category: "Entertainment")
+        ]
+
+        for desiredReward in desiredRewards where !activeRewards.contains(where: { $0.title == desiredReward.title }) {
+            modelContext.insert(desiredReward)
+        }
     }
 
     private static func seedStrengthProtocolsIfNeeded(modelContext: ModelContext) {

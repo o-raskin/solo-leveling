@@ -29,16 +29,21 @@ struct RewardCardView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(AppTheme.warning)
                 Spacer()
-                Button(action: redeemAction) {
+                Button {
+                    HapticFeedback.strongImpact()
+                    redeemAction()
+                } label: {
                     Label("Redeem", systemImage: "sparkles")
                         .font(.caption.weight(.black))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(canRedeem ? AppTheme.purple : .gray)
+                .redeemButtonShimmer(active: canRedeem)
                 .disabled(!canRedeem)
             }
         }
         .shadowFitCard()
+        .redeemableRewardGlow(active: canRedeem)
         .opacity(reward.isActive ? 1 : 0.45)
     }
 }
