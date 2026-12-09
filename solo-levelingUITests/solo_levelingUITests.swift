@@ -8,6 +8,16 @@
 import XCTest
 
 final class SoloLevelingUITests: XCTestCase {
+    override func setUp() async throws {
+        await MainActor.run {
+            // The launch screenshots also run in landscape. These flows use the portrait layout.
+            let device = XCUIDevice.shared
+            if device.orientation != .portrait {
+                device.orientation = .portrait
+            }
+        }
+    }
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
