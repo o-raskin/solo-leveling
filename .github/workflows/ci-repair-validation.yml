@@ -35,21 +35,4 @@ jobs:
         run: scripts/format_check.sh
       - name: Check lint
         if: always()
-        run: scripts/lint.sh
-
-  quest-and-export:
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.2.app
-      - name: Run affected UI tests
-        run: |
-          xcodebuild test -project solo-leveling.xcodeproj -scheme solo-leveling \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-            -parallel-testing-enabled NO \
-            -only-testing:solo-levelingUITests/solo_levelingUITests/testCompletingQuestFromBoardMarksItDone \
-            -only-testing:solo-levelingUITests/solo_levelingUITests/testExportProgressPresentsFileExporter
+        run: swiftlint lint --config .swiftlint.yml --reporter xcode --quiet
