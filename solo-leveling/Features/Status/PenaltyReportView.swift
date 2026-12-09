@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct PenaltyReportView: View {
     private enum ReportType: String, CaseIterable, Identifiable {
@@ -7,7 +7,9 @@ struct PenaltyReportView: View {
         case missedCardioTraining
         case manual
 
-        var id: Self { self }
+        var id: Self {
+            self
+        }
 
         var title: String {
             switch self {
@@ -42,7 +44,9 @@ struct PenaltyReportView: View {
     @State private var showSaveError = false
     @FocusState private var isNoteFocused: Bool
 
-    private var profile: UserProfile? { profiles.first }
+    private var profile: UserProfile? {
+        profiles.first
+    }
 
     var body: some View {
         NavigationStack {
@@ -55,7 +59,9 @@ struct PenaltyReportView: View {
                         SectionHeader(title: "Report type", tint: AppTheme.danger)
                         VStack(spacing: 0) {
                             ForEach(ReportType.allCases) { type in
-                                if type != ReportType.allCases.first { Divider() }
+                                if type != ReportType.allCases.first {
+                                    Divider()
+                                }
                                 typeRow(type)
                             }
                         }
@@ -71,7 +77,7 @@ struct PenaltyReportView: View {
                             .focused($isNoteFocused)
                             .textFieldStyle(.plain)
                             .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1...4)
+                            .lineLimit(1 ... 4)
                             .padding(.top, AppTheme.Spacing.s)
                     }
                     .font(.subheadline.weight(.semibold))
@@ -103,14 +109,14 @@ struct PenaltyReportView: View {
                 }
             }
             .alert("Apply penalty?", isPresented: $showConfirmation, presenting: profile) { profile in
-                Button("Cancel", role: .cancel) { }
+                Button("Cancel", role: .cancel) {}
                 Button("Apply penalty", role: .destructive) { save(for: profile) }
             } message: { profile in
                 let after = preview(for: profile)
                 Text("The report leaves you with \(after.levelXP.formatted()) XP at this level and sets penalty debt to \(after.debt.formatted()) out of 5. You can undo the report in History.")
             }
             .alert("Couldn’t save report", isPresented: $showSaveError) {
-                Button("OK", role: .cancel) { }
+                Button("OK", role: .cancel) {}
             } message: {
                 Text("Try again to save your report.")
             }

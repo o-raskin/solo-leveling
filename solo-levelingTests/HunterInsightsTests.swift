@@ -1,28 +1,28 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct HunterInsightsTests {
     private let calendar = ProgressionService.mondayFirstCalendar()
 
     private func day(_ offset: Int, from base: Date = .now) -> Date {
-        calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: base))!.addingTimeInterval(9 * 3_600)
+        calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: base))!.addingTimeInterval(9 * 3600)
     }
 
     @Test func activityByDayExcludesRevertedRecordsAndFlagsRestAndPenalty() {
         let protocolModel = TrainingProtocol(title: "Training 1", weekNumber: 1, trainingNumber: 1, orderIndex: 1, baseXP: 100)
         let completions = [
             TrainingCompletion(trainingProtocol: protocolModel, completedAt: day(0), totalXPEarned: 100, baseXPEarned: 100, exerciseXPEarned: 0, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false),
-            TrainingCompletion(trainingProtocol: protocolModel, completedAt: day(-1), totalXPEarned: 100, baseXPEarned: 100, exerciseXPEarned: 0, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false, isReverted: true)
+            TrainingCompletion(trainingProtocol: protocolModel, completedAt: day(-1), totalXPEarned: 100, baseXPEarned: 100, exerciseXPEarned: 0, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false, isReverted: true),
         ]
         let cardio = [
-            CardioSession(completedAt: day(0), cardioType: "running", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true)
+            CardioSession(completedAt: day(0), cardioType: "running", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
         ]
         let logs = [
-            ActivityLog(date: day(-2), type: ActivityLogType.restDay.rawValue, title: "[System] Rest Day")
+            ActivityLog(date: day(-2), type: ActivityLogType.restDay.rawValue, title: "[System] Rest Day"),
         ]
         let penalties = [
-            PenaltyReport(reportedDate: day(-3), reason: "Missed", penaltyType: "manual", xpPenalty: -60)
+            PenaltyReport(reportedDate: day(-3), reason: "Missed", penaltyType: "manual", xpPenalty: -60),
         ]
 
         let activity = HunterInsights.activityByDay(
@@ -52,10 +52,10 @@ struct HunterInsightsTests {
     }
 
     @Test func currentStreakCountsFromTodayOrYesterday() {
-        let activeThroughToday: Set<Date> = Set((0...3).map { calendar.startOfDay(for: day(-$0)) })
+        let activeThroughToday: Set<Date> = Set((0 ... 3).map { calendar.startOfDay(for: day(-$0)) })
         #expect(HunterInsights.currentStreak(activeDays: activeThroughToday, today: day(0), calendar: calendar) == 4)
 
-        let activeThroughYesterday: Set<Date> = Set((1...2).map { calendar.startOfDay(for: day(-$0)) })
+        let activeThroughYesterday: Set<Date> = Set((1 ... 2).map { calendar.startOfDay(for: day(-$0)) })
         #expect(HunterInsights.currentStreak(activeDays: activeThroughYesterday, today: day(0), calendar: calendar) == 2)
 
         let brokenStreak: Set<Date> = [calendar.startOfDay(for: day(-2))]
@@ -76,7 +76,7 @@ struct HunterInsightsTests {
             ExerciseSetLog(trainingCompletion: active, exerciseName: "Back squat", setNumber: 2, actualWeightValue: 50, actualReps: 8, wasCompleted: true),
             ExerciseSetLog(trainingCompletion: active, exerciseName: "Back squat", setNumber: 3, actualWeightValue: 50, actualReps: 8, wasCompleted: false),
             ExerciseSetLog(trainingCompletion: reverted, exerciseName: "Back squat", setNumber: 1, actualWeightValue: 100, actualReps: 10, wasCompleted: true),
-            ExerciseSetLog(trainingCompletion: active, exerciseName: "Plank", setNumber: 1, actualDurationSeconds: 45, wasCompleted: true)
+            ExerciseSetLog(trainingCompletion: active, exerciseName: "Plank", setNumber: 1, actualDurationSeconds: 45, wasCompleted: true),
         ]
 
         #expect(HunterInsights.totalVolume(setLogs: logs) == 900)
@@ -86,7 +86,7 @@ struct HunterInsightsTests {
         let sessions = [
             CardioSession(cardioType: "running", durationMinutes: 30, distanceKm: 5.5, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
             CardioSession(cardioType: "running", durationMinutes: 30, distanceKm: 4, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true, isReverted: true),
-            CardioSession(cardioType: "elliptical", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true)
+            CardioSession(cardioType: "elliptical", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
         ]
 
         #expect(HunterInsights.cardioDistance(sessions: sessions) == 5.5)
@@ -114,19 +114,19 @@ struct HunterInsightsTests {
     @Test func weeklyXPBucketsActiveRecordsIntoTheLastWeeks() throws {
         let now = Date.now
         let currentWeek = try #require(calendar.dateInterval(of: .weekOfYear, for: now))
-        let lastWeek = currentWeek.start.addingTimeInterval(-2 * 86_400)
-        let longAgo = currentWeek.start.addingTimeInterval(-90 * 86_400)
+        let lastWeek = currentWeek.start.addingTimeInterval(-2 * 86400)
+        let longAgo = currentWeek.start.addingTimeInterval(-90 * 86400)
         let completions = [
-            TrainingCompletion(completedAt: currentWeek.start.addingTimeInterval(3_600), totalXPEarned: 200, baseXPEarned: 100, exerciseXPEarned: 100, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false),
+            TrainingCompletion(completedAt: currentWeek.start.addingTimeInterval(3600), totalXPEarned: 200, baseXPEarned: 100, exerciseXPEarned: 100, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false),
             TrainingCompletion(completedAt: lastWeek, totalXPEarned: 150, baseXPEarned: 100, exerciseXPEarned: 50, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false),
             TrainingCompletion(completedAt: lastWeek, totalXPEarned: 999, baseXPEarned: 100, exerciseXPEarned: 50, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false, isReverted: true),
-            TrainingCompletion(completedAt: longAgo, totalXPEarned: 500, baseXPEarned: 100, exerciseXPEarned: 50, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false)
+            TrainingCompletion(completedAt: longAgo, totalXPEarned: 500, baseXPEarned: 100, exerciseXPEarned: 50, progressionBonusXPEarned: 0, rewardTokensEarned: 1, wasPerfectCompletion: false),
         ]
         let cardio = [
-            CardioSession(completedAt: currentWeek.start.addingTimeInterval(7_200), cardioType: "running", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 40, countedTowardMandatoryWeeklyTarget: true)
+            CardioSession(completedAt: currentWeek.start.addingTimeInterval(7200), cardioType: "running", durationMinutes: 30, xpEarned: 60, progressionBonusXPEarned: 40, countedTowardMandatoryWeeklyTarget: true),
         ]
         let quests = [
-            DailyQuestCompletion(completedAt: lastWeek, xpEarned: 10, tokenEarned: 0)
+            DailyQuestCompletion(completedAt: lastWeek, xpEarned: 10, tokenEarned: 0),
         ]
 
         let weeks = HunterInsights.weeklyXP(trainingCompletions: completions, cardioSessions: cardio, questCompletions: quests, weeks: 8, now: now, calendar: calendar)

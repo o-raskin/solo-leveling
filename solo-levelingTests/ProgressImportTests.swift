@@ -1,7 +1,7 @@
 import Foundation
+@testable import solo_leveling
 import SwiftData
 import Testing
-@testable import solo_leveling
 
 struct ProgressImportTests {
     @Test
@@ -30,7 +30,7 @@ struct ProgressImportTests {
                     bestAscentMeters: nil,
                     bestEffortDistanceKm: nil,
                     completionsCount: 3
-                )
+                ),
             ],
             activities: []
         )
@@ -76,7 +76,7 @@ struct ProgressImportTests {
     func versionFourLedgerImportReconcilesMergedHistoryBeforeSaving() throws {
         let container = try ShadowFitTestSupport.makeInMemoryContainer()
         let context = container.mainContext
-        let profile = UserProfile(level: 8, currentXP: 400, totalXP: 9_000, rewardTokens: 20)
+        let profile = UserProfile(level: 8, currentXP: 400, totalXP: 9000, rewardTokens: 20)
         let protocolModel = TrainingProtocol(
             title: "Training 1",
             weekNumber: 1,
@@ -99,7 +99,7 @@ struct ProgressImportTests {
         )
         let localCompletion = TrainingCompletion(
             trainingProtocol: protocolModel,
-            completedAt: Date(timeIntervalSince1970: 1_000),
+            completedAt: Date(timeIntervalSince1970: 1000),
             totalXPEarned: 1,
             baseXPEarned: 1,
             exerciseXPEarned: 0,
@@ -130,8 +130,8 @@ struct ProgressImportTests {
             schemaVersion: ShadowFitModelContainerFactory.persistentConfigurationName,
             profile: ProgressExportService.ProfilePayload(
                 level: 99,
-                currentXP: 99_999,
-                totalXP: 99_999,
+                currentXP: 99999,
+                totalXP: 99999,
                 rankCode: "S",
                 rewardTokens: 999,
                 penaltyDebt: 0,
@@ -146,7 +146,7 @@ struct ProgressImportTests {
                     id: importedCompletionID,
                     trainingProtocolID: protocolModel.id,
                     trainingNumber: protocolModel.trainingNumber,
-                    completedAt: Date(timeIntervalSince1970: 2_000),
+                    completedAt: Date(timeIntervalSince1970: 2000),
                     totalXPEarned: 1,
                     baseXPEarned: 1,
                     exerciseXPEarned: 0,
@@ -156,7 +156,7 @@ struct ProgressImportTests {
                     wasPerfectCompletion: false,
                     isReverted: false,
                     revertedAt: nil
-                )
+                ),
             ],
             exerciseSetLogs: [
                 ProgressExportService.ExerciseSetLogPayload(
@@ -173,7 +173,7 @@ struct ProgressImportTests {
                     causedWeightIncrease: true,
                     pointsEarned: 1,
                     xpEarned: 0
-                )
+                ),
             ]
         )
 
@@ -186,7 +186,7 @@ struct ProgressImportTests {
         )
 
         #expect(try context.fetchCount(FetchDescriptor<TrainingCompletion>()) == 2)
-        #expect(totalAfterImport < 99_999)
+        #expect(totalAfterImport < 99999)
         #expect(tokensAfterImport < 999)
         #expect(secondReplay.xpDelta == 0)
         #expect(secondReplay.tokenDelta == 0)
@@ -232,7 +232,7 @@ struct ProgressImportTests {
                     lastCompletedSets: Int.max,
                     completionsCount: Int.max,
                     lastCompletedAt: .now
-                )
+                ),
             ],
             cardio: [
                 ProgressExportService.CardioPayload(
@@ -248,7 +248,7 @@ struct ProgressImportTests {
                     completionsCount: Int.max,
                     bestWeeklySessions: Int.max,
                     lastCompletedAt: .now
-                )
+                ),
             ],
             activities: []
         )
@@ -258,7 +258,7 @@ struct ProgressImportTests {
         let exercise = try #require(context.fetch(FetchDescriptor<ExerciseProgress>()).first)
         let cardio = try #require(context.fetch(FetchDescriptor<CardioProgress>()).first)
 
-        #expect(profile.level == 10_000)
+        #expect(profile.level == 10000)
         #expect(profile.currentXP < ProgressionService.xpNeeded(for: profile.level))
         #expect(profile.totalXP == 1_000_000_000)
         #expect(profile.rewardTokens == 1_000_000)
@@ -296,7 +296,7 @@ struct ProgressImportTests {
 
         do {
             _ = try ProgressExportService.applyImportedProgress(payload, modelContext: context)
-        } catch ProgressPersistenceError.unsupportedVersion(let version) {
+        } catch let ProgressPersistenceError.unsupportedVersion(version) {
             rejectedUnsupportedVersion = version == 99
         }
 

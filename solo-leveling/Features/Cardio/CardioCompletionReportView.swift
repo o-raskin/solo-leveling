@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct CardioCompletionResult: Identifiable {
     let id = UUID()
@@ -24,8 +24,13 @@ struct CardioCompletionResult: Identifiable {
     let weeklyCountAfter: Int
     let messages: [String]
 
-    var totalXP: Int { sessionXP + progressionBonusXP + questBonusXP }
-    var totalTokens: Int { tokenReward + questTokenReward }
+    var totalXP: Int {
+        sessionXP + progressionBonusXP + questBonusXP
+    }
+
+    var totalTokens: Int {
+        tokenReward + questTokenReward
+    }
 }
 
 struct CardioCompletionReportView: View {
@@ -33,7 +38,10 @@ struct CardioCompletionReportView: View {
     let result: CardioCompletionResult
     let onReturn: () -> Void
 
-    private var activity: CardioActivityDefinition { CardioActivityDefinition.definition(for: result.cardioType) }
+    private var activity: CardioActivityDefinition {
+        CardioActivityDefinition.definition(for: result.cardioType)
+    }
+
     private var statsLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Spacing.s))
@@ -41,8 +49,12 @@ struct CardioCompletionReportView: View {
     }
 
     private var weeklyProgress: String {
-        if result.countedTowardWeeklyTarget { return "Counted · \(result.weeklyCountAfter) of 2" }
-        if result.weeklyCountAfter >= 2 { return "Already complete" }
+        if result.countedTowardWeeklyTarget {
+            return "Counted · \(result.weeklyCountAfter) of 2"
+        }
+        if result.weeklyCountAfter >= 2 {
+            return "Already complete"
+        }
         return "\(result.weeklyCountAfter) of 2 · Sessions of 20+ min count"
     }
 
@@ -113,7 +125,6 @@ struct CardioCompletionReportView: View {
                         }
                     }
                 }
-
             }
             .hunterScreenPadding()
         }

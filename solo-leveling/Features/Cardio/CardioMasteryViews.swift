@@ -1,6 +1,6 @@
-import SwiftUI
-import SwiftData
 import Charts
+import SwiftData
+import SwiftUI
 
 struct CardioProgressionView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -87,13 +87,26 @@ struct CardioProgressionView: View {
 private struct CardioProgressCard: View {
     let entry: CardioActivityProgressEntry
 
-    private var progress: CardioProgress? { entry.progress }
-    private var rankCode: String { progress?.rankCode ?? "E" }
-    private var tint: Color { AppTheme.rankTint(rankCode) }
-    private var isTracked: Bool { (progress?.completionsCount ?? 0) > 0 }
+    private var progress: CardioProgress? {
+        entry.progress
+    }
+
+    private var rankCode: String {
+        progress?.rankCode ?? "E"
+    }
+
+    private var tint: Color {
+        AppTheme.rankTint(rankCode)
+    }
+
+    private var isTracked: Bool {
+        (progress?.completionsCount ?? 0) > 0
+    }
+
     private var mastery: ExerciseMasteryProgress {
         ProgressionService.exerciseMasteryProgress(for: progress?.cardioXP ?? 0)
     }
+
     private var recordText: String {
         if entry.definition.id == "hiking", let ascent = progress?.bestAscentMeters {
             return String(format: "Best ascent %.0f m", ascent)
@@ -143,16 +156,26 @@ private struct CardioProgressDetailView: View {
     let entry: CardioActivityProgressEntry
     @Query(sort: \CardioSession.completedAt) private var allSessions: [CardioSession]
 
-    private var progress: CardioProgress? { entry.progress }
-    private var rankCode: String { progress?.rankCode ?? "E" }
-    private var tint: Color { AppTheme.rankTint(rankCode) }
+    private var progress: CardioProgress? {
+        entry.progress
+    }
+
+    private var rankCode: String {
+        progress?.rankCode ?? "E"
+    }
+
+    private var tint: Color {
+        AppTheme.rankTint(rankCode)
+    }
+
     private var mastery: ExerciseMasteryProgress {
         ProgressionService.exerciseMasteryProgress(for: progress?.cardioXP ?? 0)
     }
+
     private var sessions: [CardioSession] {
         allSessions.filter {
             !$0.isReverted &&
-            $0.cardioType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == entry.definition.id
+                $0.cardioType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == entry.definition.id
         }
     }
 

@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct NutritionTests {
     @Test func nutritionTotalsOnlyIncludeEntriesFromRequestedDay() {
@@ -10,7 +10,7 @@ struct NutritionTests {
         let entries = [
             FoodEntry(title: "Breakfast", calories: 500, protein: 35, fat: 18, carbs: 45, createdAt: targetDate),
             FoodEntry(title: "Dinner", calories: 700, protein: 45, fat: 25, carbs: 70, createdAt: targetDate.addingTimeInterval(3600)),
-            FoodEntry(title: "Tomorrow", calories: 300, protein: 10, fat: 5, carbs: 35, createdAt: nextDay)
+            FoodEntry(title: "Tomorrow", calories: 300, protein: 10, fat: 5, carbs: 35, createdAt: nextDay),
         ]
 
         let totals = NutritionService.totals(for: entries, on: targetDate, calendar: calendar)

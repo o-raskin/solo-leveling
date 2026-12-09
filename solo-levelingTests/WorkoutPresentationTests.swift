@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct WorkoutPresentationTests {
     @MainActor
@@ -10,7 +10,7 @@ struct WorkoutPresentationTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let trainingID = UUID()
-        let firstStart = Date(timeIntervalSince1970: 1_000)
+        let firstStart = Date(timeIntervalSince1970: 1000)
         #expect(TrainingDraftStore.sessionStartDate(for: trainingID, defaults: defaults) == nil)
 
         TrainingDraftStore.markSessionStarted(for: trainingID, at: firstStart, defaults: defaults)

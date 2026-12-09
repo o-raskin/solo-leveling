@@ -72,9 +72,9 @@ struct CardioScoringInput {
     var distanceKm: Double?
     var averageSpeedKmh: Double?
     var paceSecondsPerKm: Int?
-    var incline: Double? = nil
-    var calories: Double? = nil
-    var averageHeartRateBPM: Int? = nil
+    var incline: Double?
+    var calories: Double?
+    var averageHeartRateBPM: Int?
     var totalAscentMeters: Double?
     var perceivedEffortRPE: Int
 }
@@ -84,7 +84,10 @@ struct RankProgressSegment: Identifiable {
     let requiredXP: Int
     let earnedXP: Int
 
-    var id: Int { level }
+    var id: Int {
+        level
+    }
+
     var progress: Double {
         guard requiredXP > 0 else { return 0 }
         return min(max(Double(earnedXP) / Double(requiredXP), 0), 1)
@@ -99,14 +102,26 @@ struct RankProgressSummary: Identifiable {
     let segments: [RankProgressSegment]
     let isActive: Bool
 
-    var id: String { code }
-    var earnedXP: Int { segments.reduce(0) { $0 + $1.earnedXP } }
-    var requiredXP: Int { segments.reduce(0) { $0 + $1.requiredXP } }
+    var id: String {
+        code
+    }
+
+    var earnedXP: Int {
+        segments.reduce(0) { $0 + $1.earnedXP }
+    }
+
+    var requiredXP: Int {
+        segments.reduce(0) { $0 + $1.requiredXP }
+    }
+
     var progress: Double {
         guard requiredXP > 0 else { return 0 }
         return min(max(Double(earnedXP) / Double(requiredXP), 0), 1)
     }
-    var isCompleted: Bool { !isOpenEnded && earnedXP >= requiredXP }
+
+    var isCompleted: Bool {
+        !isOpenEnded && earnedXP >= requiredXP
+    }
 }
 
 struct StrengthWeekProgress {

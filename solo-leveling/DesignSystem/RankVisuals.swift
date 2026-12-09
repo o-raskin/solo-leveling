@@ -14,7 +14,7 @@ nonisolated struct HexagonShape: InsettableShape {
             CGPoint(x: rect.maxX, y: rect.minY + height * 0.75),
             CGPoint(x: rect.minX + width * 0.5, y: rect.maxY),
             CGPoint(x: rect.minX, y: rect.minY + height * 0.75),
-            CGPoint(x: rect.minX, y: rect.minY + height * 0.25)
+            CGPoint(x: rect.minX, y: rect.minY + height * 0.25),
         ]
         var path = Path()
         path.addLines(points)
@@ -33,7 +33,9 @@ nonisolated struct HexagonShape: InsettableShape {
 struct RankBadgeEffect {
     let rankCode: String
 
-    var tint: Color { AppTheme.rankTint(rankCode) }
+    var tint: Color {
+        AppTheme.rankTint(rankCode)
+    }
 
     var background: LinearGradient {
         switch rankCode {
@@ -72,9 +74,17 @@ struct RankBadgeEffect {
         }
     }
 
-    var hasLightSweep: Bool { rankCode == "A" || rankCode == "S" }
-    var breathDuration: Double { rankCode == "S" ? 1.2 : rankCode == "A" ? 1.35 : 1.7 }
-    var glowMax: Double { rankCode == "S" ? 0.85 : rankCode == "A" ? 0.7 : 0.5 }
+    var hasLightSweep: Bool {
+        rankCode == "A" || rankCode == "S"
+    }
+
+    var breathDuration: Double {
+        rankCode == "S" ? 1.2 : rankCode == "A" ? 1.35 : 1.7
+    }
+
+    var glowMax: Double {
+        rankCode == "S" ? 0.85 : rankCode == "A" ? 0.7 : 0.5
+    }
 }
 
 /// Hexagonal rank emblem with breathing glow, rank flames (C+) and a light sweep (A/S).
@@ -88,8 +98,13 @@ struct RankEmblem: View {
     @State private var isBreathing = false
     @State private var isSweeping = false
 
-    private var effect: RankBadgeEffect { RankBadgeEffect(rankCode: rankCode) }
-    private var isAnimating: Bool { animated && !reduceMotion }
+    private var effect: RankBadgeEffect {
+        RankBadgeEffect(rankCode: rankCode)
+    }
+
+    private var isAnimating: Bool {
+        animated && !reduceMotion
+    }
 
     var body: some View {
         ZStack {
@@ -171,7 +186,7 @@ private struct RankFireLayer: View {
 
     var body: some View {
         ZStack {
-            ForEach(0..<count, id: \.self) { index in
+            ForEach(0 ..< count, id: \.self) { index in
                 let position = firePosition(for: index)
                 Image(systemName: "flame.fill")
                     .font(.system(size: flameSize(for: index), weight: .black))

@@ -1,7 +1,7 @@
 import Foundation
+@testable import solo_leveling
 import SwiftData
 import Testing
-@testable import solo_leveling
 
 @MainActor
 struct ProgressDiskBehaviorTests {

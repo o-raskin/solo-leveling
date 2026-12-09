@@ -2,7 +2,7 @@ import Accessibility
 import SwiftData
 import SwiftUI
 
-fileprivate enum CardioInputField: Hashable {
+private enum CardioInputField: Hashable {
     case duration
     case distance
     case ascent
@@ -65,7 +65,7 @@ struct CardioLogView: View {
                     }
                 }
                 .alert("Discard cardio entry?", isPresented: $showDiscardConfirmation) {
-                    Button("Keep Editing", role: .cancel) { }
+                    Button("Keep Editing", role: .cancel) {}
                     Button("Discard", role: .destructive) { dismiss() }
                 } message: {
                     Text("Your unsaved cardio metrics will be lost.")
@@ -218,7 +218,7 @@ struct CardioLogView: View {
                     .foregroundStyle(effortTint(for: rpe))
                     .accessibilityHidden(true)
             }
-            Slider(value: Binding(get: { Double(rpe) }, set: { rpe = Int($0) }), in: 1...10, step: 1) {
+            Slider(value: Binding(get: { Double(rpe) }, set: { rpe = Int($0) }), in: 1 ... 10, step: 1) {
                 Text("Perceived effort")
             } minimumValueLabel: {
                 Text("Easy")
@@ -253,7 +253,7 @@ struct CardioLogView: View {
                     .focused($focusedInput, equals: .notes)
                     .textFieldStyle(.plain)
                     .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1...3)
+                    .lineLimit(1 ... 3)
                     .padding(AppTheme.Spacing.s)
                     .frame(minHeight: 44)
                     .hunterPanel(tint: AppTheme.cardio, emphasis: focusedInput == .notes ? .active : .inset, padding: 0)
@@ -341,8 +341,8 @@ struct CardioLogView: View {
     private var effortLabel: String {
         switch rpe {
         case ...3: "Easy"
-        case 4...6: "Moderate"
-        case 7...8: "Hard"
+        case 4 ... 6: "Moderate"
+        case 7 ... 8: "Hard"
         case 9: "Very hard"
         default: "Max"
         }
@@ -351,8 +351,8 @@ struct CardioLogView: View {
     private func effortTint(for value: Int) -> Color {
         switch value {
         case ...3: AppTheme.success
-        case 4...6: AppTheme.cyan
-        case 7...8: AppTheme.warning
+        case 4 ... 6: AppTheme.cyan
+        case 7 ... 8: AppTheme.warning
         default: AppTheme.danger
         }
     }
@@ -370,14 +370,14 @@ struct CardioLogView: View {
 
     private var hasUnsavedCardioInput: Bool {
         cardioType != "running" ||
-        durationText != "30" ||
-        !distanceText.isEmpty ||
-        !inclineText.isEmpty ||
-        !heartRateText.isEmpty ||
-        !ascentText.isEmpty ||
-        !caloriesText.isEmpty ||
-        rpe != 7 ||
-        !notes.isEmpty
+            durationText != "30" ||
+            !distanceText.isEmpty ||
+            !inclineText.isEmpty ||
+            !heartRateText.isEmpty ||
+            !ascentText.isEmpty ||
+            !caloriesText.isEmpty ||
+            rpe != 7 ||
+            !notes.isEmpty
     }
 
     private func requestDismissal() {
@@ -397,33 +397,51 @@ struct CardioLogView: View {
     }
 
     private var validDuration: Bool {
-        (1...1_439).contains(durationMinutes)
+        (1 ... 1439).contains(durationMinutes)
     }
+
     private var weeklyQualifiedCount: Int {
         ProgressionService.weeklyCardioSessions(from: sessions).filter(\.countedTowardMandatoryWeeklyTarget).count
     }
 
-    private var distance: Double? { decimalValue(distanceText) }
-    private var incline: Double? { decimalValue(inclineText) }
-    private var ascent: Double? { decimalValue(ascentText) }
-    private var calories: Double? { decimalValue(caloriesText) }
-    private var averageHeartRate: Int? { Int(heartRateText.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    private var distance: Double? {
+        decimalValue(distanceText)
+    }
+
+    private var incline: Double? {
+        decimalValue(inclineText)
+    }
+
+    private var ascent: Double? {
+        decimalValue(ascentText)
+    }
+
+    private var calories: Double? {
+        decimalValue(caloriesText)
+    }
+
+    private var averageHeartRate: Int? {
+        Int(heartRateText.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
     private var calculatedSpeed: Double? {
-        guard validDuration, let distance, (0...1_000).contains(distance) else { return nil }
+        guard validDuration, let distance, (0 ... 1000).contains(distance) else { return nil }
         return ProgressionService.cardioSpeed(distanceKm: distance, durationMinutes: durationMinutes)
     }
+
     private var calculatedPace: Int? {
-        guard validDuration, let distance, (0...1_000).contains(distance) else { return nil }
+        guard validDuration, let distance, (0 ... 1000).contains(distance) else { return nil }
         return ProgressionService.cardioPaceSecondsPerKm(distanceKm: distance, durationMinutes: durationMinutes)
     }
+
     private var hikingEffortDistance: Double? {
-        guard let distance, validNumber(ascentText, parsed: ascent, in: 0...10_000) else { return nil }
+        guard let distance, validNumber(ascentText, parsed: ascent, in: 0 ... 10000) else { return nil }
         return distance + (ascent ?? 0) / 100
     }
 
     private var validationError: (field: CardioInputField, message: String)? {
         guard validDuration else { return (.duration, "Enter 1 to 1,439 whole minutes.") }
-        guard validNumber(distanceText, parsed: distance, in: 0...1_000) else {
+        guard validNumber(distanceText, parsed: distance, in: 0 ... 1000) else {
             return (.distance, "Enter a distance from 0 to 1,000 km.")
         }
         if selectedActivity.requiresDistance, (distance ?? 0) <= 0 {
@@ -431,16 +449,17 @@ struct CardioLogView: View {
         }
         if selectedActivity.supportsHeartRate,
            !heartRateText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           !(30...240).contains(averageHeartRate ?? 0) {
+           !(30 ... 240).contains(averageHeartRate ?? 0)
+        {
             return (.heartRate, "Enter a whole heart rate from 30 to 240 bpm.")
         }
-        if selectedActivity.supportsAscent, !validNumber(ascentText, parsed: ascent, in: 0...10_000) {
+        if selectedActivity.supportsAscent, !validNumber(ascentText, parsed: ascent, in: 0 ... 10000) {
             return (.ascent, "Enter total ascent from 0 to 10,000 m.")
         }
-        if selectedActivity.supportsIncline, !validNumber(inclineText, parsed: incline, in: 0...100) {
+        if selectedActivity.supportsIncline, !validNumber(inclineText, parsed: incline, in: 0 ... 100) {
             return (.incline, "Enter an incline from 0 to 100%.")
         }
-        if !validNumber(caloriesText, parsed: calories, in: 0...20_000) {
+        if !validNumber(caloriesText, parsed: calories, in: 0 ... 20000) {
             return (.calories, "Enter calories from 0 to 20,000 kcal.")
         }
         return nil

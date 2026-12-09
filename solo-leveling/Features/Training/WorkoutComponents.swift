@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 enum WorkoutPresentation {
     case push
@@ -28,7 +28,9 @@ struct WorkoutSetRow: Identifiable {
     let resultText: String?
     let status: Status
 
-    var id: Int { setNumber }
+    var id: Int {
+        setNumber
+    }
 }
 
 // MARK: - HUD
@@ -51,7 +53,7 @@ struct WorkoutHUD: View {
                     .foregroundStyle(AppTheme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let sessionStart {
-                    Text(timerInterval: sessionStart...Date.distantFuture, countsDown: false)
+                    Text(timerInterval: sessionStart ... Date.distantFuture, countsDown: false)
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(AppTheme.textSecondary)
                 }
@@ -93,10 +95,22 @@ struct WorkoutExerciseCard: View {
     private var metricSupport: ExerciseMetricInputSupport {
         ExerciseMetricEditContext.workoutSupport(for: exercise, progress: progress)
     }
-    private var isPlannedComplete: Bool { state.completedSets >= exercise.plannedSets }
-    private var weightStep: Double { exercise.progressionType == "unilateral" ? 1 : 2.5 }
-    private var canUndoLastSet: Bool { !state.setSnapshots.isEmpty }
-    private var isFocused: Bool { isSelected || isGuideExpanded }
+
+    private var isPlannedComplete: Bool {
+        state.completedSets >= exercise.plannedSets
+    }
+
+    private var weightStep: Double {
+        exercise.progressionType == "unilateral" ? 1 : 2.5
+    }
+
+    private var canUndoLastSet: Bool {
+        !state.setSnapshots.isEmpty
+    }
+
+    private var isFocused: Bool {
+        isSelected || isGuideExpanded
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -232,7 +246,8 @@ struct WorkoutExerciseCard: View {
                 .foregroundStyle(AppTheme.textSecondary)
             if metricSupport.includesWeight,
                let value = progress?.suggestedNextWeightValue,
-               value != currentWeight {
+               value != currentWeight
+            {
                 utilityButton("Apply load", icon: "checkmark", identifier: "exerciseApplySuggestion-\(exercise.orderIndex)") {
                     onApplySuggestion(value)
                 }
@@ -568,7 +583,7 @@ struct WorkoutRestControls: View {
                 Text("Rest")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
-                Text(timerInterval: context.startedAt...context.endsAt, countsDown: true)
+                Text(timerInterval: context.startedAt ... context.endsAt, countsDown: true)
                     .font(.metric(.title2, weight: .bold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .accessibilityIdentifier("workoutRestTimerCountdown")

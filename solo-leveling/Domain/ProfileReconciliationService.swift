@@ -12,11 +12,24 @@ enum ProfileReconciliationService {
         var oldRewardTokens: Int
         var newRewardTokens: Int
 
-        var xpDelta: Int { newTotalXP - oldTotalXP }
-        var tokenDelta: Int { newRewardTokens - oldRewardTokens }
+        var xpDelta: Int {
+            newTotalXP - oldTotalXP
+        }
+
+        var tokenDelta: Int {
+            newRewardTokens - oldRewardTokens
+        }
+
         var updatedRecords: Int {
             updatedTrainingRecords + updatedCardioRecords + updatedQuestRecords + updatedPenaltyRecords
         }
+    }
+
+    private struct ProfileReplayResult {
+        let state: ProfileReplayState
+        let updatedTrainingSettlements: Int
+        let updatedQuestRecords: Int
+        let updatedPenaltyRecords: Int
     }
 
     private struct ProfileReplayState {
@@ -61,11 +74,11 @@ enum ProfileReconciliationService {
 
         var date: Date {
             switch self {
-            case .training(let completion): completion.completedAt
-            case .cardio(let session, _): session.completedAt
-            case .quest(let completion): completion.completedAt
-            case .penalty(let penalty): penalty.reportedDate
-            case .redemption(let redemption): redemption.redeemedAt
+            case let .training(completion): completion.completedAt
+            case let .cardio(session, _): session.completedAt
+            case let .quest(completion): completion.completedAt
+            case let .penalty(penalty): penalty.reportedDate
+            case let .redemption(redemption): redemption.redeemedAt
             }
         }
 
@@ -79,11 +92,11 @@ enum ProfileReconciliationService {
 
         var stableID: UUID {
             switch self {
-            case .training(let completion): completion.id
-            case .cardio(let session, _): session.id
-            case .quest(let completion): completion.id
-            case .penalty(let penalty): penalty.id
-            case .redemption(let redemption): redemption.id
+            case let .training(completion): completion.id
+            case let .cardio(session, _): session.id
+            case let .quest(completion): completion.id
+            case let .penalty(penalty): penalty.id
+            case let .redemption(redemption): redemption.id
             }
         }
     }
@@ -292,11 +305,13 @@ enum ProfileReconciliationService {
             completion.revertedAt = .now
             let sourceLog = activityLogs.first { log in
                 guard !log.isReverted,
-                      log.type == ActivityLogType.questCompleted.rawValue else {
+                      log.type == ActivityLogType.questCompleted.rawValue
+                else {
                     return false
                 }
                 if log.sourceType == ActivitySourceType.quest.rawValue,
-                   log.sourceID == completion.id.uuidString {
+                   log.sourceID == completion.id.uuidString
+                {
                     return true
                 }
                 return log.title == completion.dailyQuest?.title
@@ -464,7 +479,8 @@ enum ProfileReconciliationService {
                 session.progressionBonusXPEarned != result.progressionBonusXP ||
                 session.masteryXPEarned != result.masteryXP ||
                 session.scoringVersion != ProgressionService.currentCardioScoringVersion ||
-                session.countedTowardMandatoryWeeklyTarget != result.countedTowardMandatoryWeeklyTarget {
+                session.countedTowardMandatoryWeeklyTarget != result.countedTowardMandatoryWeeklyTarget
+            {
                 updatedRecords += 1
             }
             session.xpEarned = result.sessionXP
@@ -492,7 +508,15 @@ enum ProfileReconciliationService {
         return (tokenRewards, updatedRecords)
     }
 
-    private static func replayProfile(trainings: [TrainingCompletion], strengthRecords: [UUID: TrainingRecordRecalculation], cardioSessions: [CardioSession], cardioTokenRewards: [UUID: Int], questCompletions: [DailyQuestCompletion], penalties: [PenaltyReport], redemptions: [RewardRedemption]) -> (state: ProfileReplayState, updatedTrainingSettlements: Int, updatedQuestRecords: Int, updatedPenaltyRecords: Int) {
+    private static func replayProfile(
+        trainings: [TrainingCompletion],
+        strengthRecords: [UUID: TrainingRecordRecalculation],
+        cardioSessions: [CardioSession],
+        cardioTokenRewards: [UUID: Int],
+        questCompletions: [DailyQuestCompletion],
+        penalties: [PenaltyReport],
+        redemptions: [RewardRedemption]
+    ) -> ProfileReplayResult {
         let entries: [TimelineEntry] = trainings.map { .training($0) } + cardioSessions.map { .cardio($0, tokenReward: cardioTokenRewards[$0.id, default: 0]) } + questCompletions.map { .quest($0) } + penalties.map { .penalty($0) } + redemptions.map { .redemption($0) }
         var state = ProfileReplayState()
         var updatedTrainingSettlements = 0
@@ -500,13 +524,17 @@ enum ProfileReconciliationService {
         var updatedPenaltyRecords = 0
 
         let sortedEntries = entries.sorted { lhs, rhs in
-            if lhs.date != rhs.date { return lhs.date < rhs.date }
-            if lhs.priority != rhs.priority { return lhs.priority < rhs.priority }
+            if lhs.date != rhs.date {
+                return lhs.date < rhs.date
+            }
+            if lhs.priority != rhs.priority {
+                return lhs.priority < rhs.priority
+            }
             return lhs.stableID.uuidString < rhs.stableID.uuidString
         }
         for entry in sortedEntries {
             switch entry {
-            case .training(let completion):
+            case let .training(completion):
                 guard let record = strengthRecords[completion.id] else { continue }
                 let finalXP = Int((Double(record.rawXP) * state.disciplineModifier).rounded())
                 let debtPaid = min(max(state.penaltyDebt, 0), max(record.rawTokens, 0))
@@ -521,15 +549,16 @@ enum ProfileReconciliationService {
                 state.addTokens(finalTokens)
                 state.disciplineModifier = min(1.0, state.disciplineModifier + (record.wasPerfect ? 0.05 : 0.03))
                 if let trainingNumber = completion.trainingProtocol?.trainingNumber,
-                   trainingNumber == state.currentTrainingIndex {
+                   trainingNumber == state.currentTrainingIndex
+                {
                     state.currentTrainingIndex = ProgressionService.nextTrainingIndex(after: trainingNumber)
                 }
 
-            case .cardio(let session, let tokenReward):
+            case let .cardio(session, tokenReward):
                 state.addXP(max(0, session.xpEarned + session.progressionBonusXPEarned))
                 state.addTokens(max(0, tokenReward))
 
-            case .quest(let completion):
+            case let .quest(completion):
                 let xp = max(0, completion.xpEarned)
                 let tokens = max(0, completion.tokenEarned)
                 if completion.xpEarned != xp || completion.tokenEarned != tokens {
@@ -540,7 +569,7 @@ enum ProfileReconciliationService {
                 state.addXP(xp)
                 state.addTokens(tokens)
 
-            case .penalty(let penalty):
+            case let .penalty(penalty):
                 let newPenalty = recalculatedPenalty(for: state, type: penalty.penaltyType)
                 if penalty.xpPenalty != newPenalty || penalty.penaltyDebtAdded != 1 {
                     updatedPenaltyRecords += 1
@@ -551,12 +580,17 @@ enum ProfileReconciliationService {
                 state.disciplineModifier = max(0.60, state.disciplineModifier - 0.15)
                 state.addXP(newPenalty, affectsTotalXP: false)
 
-            case .redemption(let redemption):
+            case let .redemption(redemption):
                 state.addTokens(-max(0, redemption.costTokens))
             }
         }
 
-        return (state, updatedTrainingSettlements, updatedQuestRecords, updatedPenaltyRecords)
+        return ProfileReplayResult(
+            state: state,
+            updatedTrainingSettlements: updatedTrainingSettlements,
+            updatedQuestRecords: updatedQuestRecords,
+            updatedPenaltyRecords: updatedPenaltyRecords
+        )
     }
 
     private static func recalculatedPenalty(for state: ProfileReplayState, type: String) -> Int {

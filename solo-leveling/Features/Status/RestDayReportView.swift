@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct RestDayReportView: View {
     @Environment(\.dismiss) private var dismiss
@@ -33,7 +33,7 @@ struct RestDayReportView: View {
                             .textFieldStyle(.plain)
                             .font(.body)
                             .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1...4)
+                            .lineLimit(1 ... 4)
                             .padding(.top, AppTheme.Spacing.s)
                     }
                     .font(.subheadline.weight(.semibold))
@@ -55,7 +55,7 @@ struct RestDayReportView: View {
             }
             .hunterDetailScreen(title: "Rest day")
             .alert("Couldn’t log rest day", isPresented: $showSaveError) {
-                Button("OK", role: .cancel) { }
+                Button("OK", role: .cancel) {}
             } message: {
                 Text("Try again to save your recovery day.")
             }

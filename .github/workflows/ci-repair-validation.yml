@@ -8,31 +8,27 @@ permissions:
   contents: read
 
 jobs:
-  format-report:
+  format-and-lint:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
       - name: Install quality tools
         run: brew install swiftformat swiftlint
-      - name: Apply repository formatting and automatic lint corrections
+      - name: Check repository formatting
+        run: scripts/format_check.sh
+      - name: Print remaining formatting patch
+        if: failure()
         run: |
-          swiftformat --version
-          swiftlint version
           swiftformat --config .swiftformat solo-leveling solo-levelingTests solo-levelingUITests RestTimerLiveActivityExtension Shared
-          swiftlint --fix --config .swiftlint.yml
-          swiftformat --config .swiftformat solo-leveling solo-levelingTests solo-levelingUITests RestTimerLiveActivityExtension Shared
-      - name: Print compressed patch for review
-        if: always()
-        run: |
           git diff --check
           echo CI_REPAIR_PATCH_BEGIN
           git -c core.quotePath=false diff --no-ext-diff --binary | gzip -c | base64 | fold -w 100
           echo CI_REPAIR_PATCH_END
-      - name: Check formatting
-        run: scripts/format_check.sh
-      - name: Check lint
+      - name: Check lint and report rule locations
         if: always()
         run: swiftlint lint --config .swiftlint.yml --reporter xcode --quiet

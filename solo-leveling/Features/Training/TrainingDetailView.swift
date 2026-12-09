@@ -1,21 +1,21 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 private struct InteractivePopGestureDisabler: UIViewControllerRepresentable {
     var isDisabled = true
 
-    func makeUIViewController(context: Context) -> UIViewController {
+    func makeUIViewController(context _: Context) -> UIViewController {
         UIViewController()
     }
 
-    func updateUIViewController(_ viewController: UIViewController, context: Context) {
+    func updateUIViewController(_ viewController: UIViewController, context _: Context) {
         let isDisabled = isDisabled
         DispatchQueue.main.async {
             viewController.navigationController?.interactivePopGestureRecognizer?.isEnabled = !isDisabled
         }
     }
 
-    static func dismantleUIViewController(_ viewController: UIViewController, coordinator: ()) {
+    static func dismantleUIViewController(_ viewController: UIViewController, coordinator _: ()) {
         viewController.navigationController?.interactivePopGestureRecognizer?.isEnabled = true
     }
 }
@@ -57,42 +57,54 @@ struct TrainingDetailView: View {
     @State private var showCompleteProtocolConfirmation = false
     @State private var showExitWorkoutConfirmation = false
 
-    private var exercises: [TrainingExercise] { allExercises.filter { $0.trainingProtocol?.id == training.id }.sorted { $0.orderIndex < $1.orderIndex } }
-    private var isRecommendedProtocol: Bool { training.trainingNumber == profiles.first?.currentTrainingIndex }
+    private var exercises: [TrainingExercise] {
+        allExercises.filter { $0.trainingProtocol?.id == training.id }.sorted { $0.orderIndex < $1.orderIndex }
+    }
+
+    private var isRecommendedProtocol: Bool {
+        training.trainingNumber == profiles.first?.currentTrainingIndex
+    }
+
     private var completedExerciseCount: Int {
         exercises.filter { (states[$0.id]?.completedSets ?? 0) + (states[$0.id]?.extraSets ?? 0) > 0 }.count
     }
+
     private var fullyCompletedExerciseCount: Int {
         exercises.filter { (states[$0.id]?.completedSets ?? 0) >= $0.plannedSets }.count
     }
+
     private var canCompleteProtocol: Bool {
         ProgressionService.canCompleteTrainingProtocol(
             totalExercises: exercises.count,
             exercisesWithCompletedSets: completedExerciseCount
         )
     }
+
     private var hasWorkoutDraft: Bool {
         states.values.contains {
             $0.completedSets > 0 ||
-            $0.extraSets > 0 ||
-            !$0.setSnapshots.isEmpty ||
-            $0.hasMetricEdits
+                $0.extraSets > 0 ||
+                !$0.setSnapshots.isEmpty ||
+                $0.hasMetricEdits
         }
     }
+
     private var isCompletedProtocol: Bool {
         completions.contains {
             !$0.isReverted &&
-            $0.trainingProtocol?.id == training.id &&
-            isInCurrentTrainingCycle($0)
+                $0.trainingProtocol?.id == training.id &&
+                isInCurrentTrainingCycle($0)
         }
     }
+
     private var completedProtocolLog: TrainingCompletion? {
         completions.first {
             !$0.isReverted &&
-            $0.trainingProtocol?.id == training.id &&
-            isInCurrentTrainingCycle($0)
+                $0.trainingProtocol?.id == training.id &&
+                isInCurrentTrainingCycle($0)
         }
     }
+
     private var selectedExercise: TrainingExercise? {
         if let exercise = guideContext?.exercise {
             return exercise
@@ -125,7 +137,9 @@ struct TrainingDetailView: View {
         .task(id: restTimerContext?.endsAt) {
             guard let context = restTimerContext else { return }
             let remaining = context.endsAt.timeIntervalSinceNow
-            if remaining > 0 { try? await Task.sleep(for: .seconds(remaining)) }
+            if remaining > 0 {
+                try? await Task.sleep(for: .seconds(remaining))
+            }
             guard !Task.isCancelled, restTimerContext?.id == context.id else { return }
             finishRest()
         }
@@ -162,16 +176,16 @@ struct TrainingDetailView: View {
         }
         .alert(canCompleteProtocol ? "Finish workout?" : "Workout isn’t ready to save", isPresented: $showCompleteProtocolConfirmation) {
             if canCompleteProtocol {
-                Button("Cancel", role: .cancel) { }
+                Button("Cancel", role: .cancel) {}
                 Button("Save workout", action: completeProtocol)
             } else {
-                Button("Keep training", role: .cancel) { }
+                Button("Keep training", role: .cancel) {}
             }
         } message: {
             Text(completeProtocolConfirmationMessage)
         }
         .alert("Exit workout?", isPresented: $showExitWorkoutConfirmation) {
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: .cancel) {}
             Button("Keep Draft") {
                 dismiss()
             }
@@ -183,7 +197,7 @@ struct TrainingDetailView: View {
             Text("Keep this workout to resume later, or discard its logged sets and metric changes.")
         }
         .alert("Couldn’t save workout", isPresented: $showSystemMessage) {
-            Button("OK", role: .cancel) { }
+            Button("OK", role: .cancel) {}
         } message: {
             Text(systemMessage)
         }
@@ -213,11 +227,12 @@ struct TrainingDetailView: View {
         .id("workout-progress")
 
         if let exercise = selectedExercise,
-           let index = exercises.firstIndex(where: { $0.id == exercise.id }) {
+           let index = exercises.firstIndex(where: { $0.id == exercise.id })
+        {
             exerciseCard(exercise, index: index + 1, scrollProxy: scrollProxy)
         }
 
-        if guideContext == nil && exercises.contains(where: { $0.id != selectedExerciseID }) {
+        if guideContext == nil, exercises.contains(where: { $0.id != selectedExerciseID }) {
             DisclosureGroup(isExpanded: $showExerciseList) {
                 VStack(spacing: 8) {
                     ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
@@ -282,7 +297,6 @@ struct TrainingDetailView: View {
         )
     }
 
-    @ViewBuilder
     private func bottomDock(scrollProxy: ScrollViewProxy) -> some View {
         Group {
             if guideContext == nil {
@@ -447,8 +461,12 @@ struct TrainingDetailView: View {
     // MARK: - Workout helpers
 
     private var navigationSubtitle: String {
-        if isRecommendedProtocol { return "Week \(training.weekNumber) · In progress" }
-        if isCompletedProtocol { return "Week \(training.weekNumber) · Completed" }
+        if isRecommendedProtocol {
+            return "Week \(training.weekNumber) · In progress"
+        }
+        if isCompletedProtocol {
+            return "Week \(training.weekNumber) · Completed"
+        }
         return "Week \(training.weekNumber) · Locked"
     }
 
@@ -490,14 +508,13 @@ struct TrainingDetailView: View {
             uniquingKeysWith: { _, latest in latest }
         )
 
-        var rows: [WorkoutSetRow] = (1...max(exercise.plannedSets, 1)).map { setNumber in
-            let status: WorkoutSetRow.Status
-            if setNumber <= state.completedSets {
-                status = .done
-            } else if setNumber == state.completedSets + 1 && !state.isClosed {
-                status = .current
+        var rows: [WorkoutSetRow] = (1 ... max(exercise.plannedSets, 1)).map { setNumber in
+            let status: WorkoutSetRow.Status = if setNumber <= state.completedSets {
+                .done
+            } else if setNumber == state.completedSets + 1, !state.isClosed {
+                .current
             } else {
-                status = .upcoming
+                .upcoming
             }
             return WorkoutSetRow(
                 setNumber: setNumber,
@@ -510,7 +527,7 @@ struct TrainingDetailView: View {
         }
 
         if state.extraSets > 0 {
-            for extraIndex in 1...state.extraSets {
+            for extraIndex in 1 ... state.extraSets {
                 let setNumber = exercise.plannedSets + extraIndex
                 rows.append(
                     WorkoutSetRow(
@@ -584,18 +601,18 @@ struct TrainingDetailView: View {
         let state = states[exercise.id] ?? initialState(for: exercise)
         let editResult: ExerciseMetricEditResult
         switch adjustment {
-        case .weight(let delta):
+        case let .weight(delta):
             let setNumber = state.completedSets + state.extraSets + 1
             let current = snapshotWeight(for: exercise, state: state, setNumber: setNumber) ?? 0
             let updated = max(0, ((current + delta) * 4).rounded() / 4)
             guard updated != current else { return }
             editResult = ExerciseMetricEditResult(weight: updated, durationSeconds: nil, reps: nil)
-        case .duration(let delta):
+        case let .duration(delta):
             let current = state.actualDurationSeconds ?? exercise.plannedDurationSeconds ?? 0
             let updated = max(5, current + delta)
             guard updated != current else { return }
             editResult = ExerciseMetricEditResult(weight: nil, durationSeconds: updated, reps: nil)
-        case .reps(let delta):
+        case let .reps(delta):
             let current = state.actualReps ?? exercise.plannedRepsMax ?? exercise.plannedRepsMin ?? 0
             let updated = max(1, current + delta)
             guard updated != current else { return }
@@ -686,7 +703,8 @@ struct TrainingDetailView: View {
             states[exercise.id] = initialState(for: exercise)
         }
         if let savedSelection = draft?.selectedExerciseID,
-           let state = states[savedSelection], !state.isClosed {
+           let state = states[savedSelection], !state.isClosed
+        {
             selectedExerciseID = savedSelection
         } else {
             let partialExercise = exercises.first { exercise in
@@ -826,9 +844,9 @@ struct TrainingDetailView: View {
                 let weight = set.weight ?? 0
                 guard let current = isTimed ? set.durationSeconds : set.reps,
                       let previous = previousSets
-                        .filter({ ($0.actualWeightValue ?? 0) == weight })
-                        .compactMap({ isTimed ? $0.actualDurationSeconds : $0.actualReps })
-                        .max(),
+                          .filter({ ($0.actualWeightValue ?? 0) == weight })
+                          .compactMap({ isTimed ? $0.actualDurationSeconds : $0.actualReps })
+                          .max(),
                       current > previous else { return nil }
                 return (current - previous, weight)
             }
@@ -843,8 +861,8 @@ struct TrainingDetailView: View {
         setLogs
             .filter {
                 exerciseProgressKey($0.exerciseName) == exerciseProgressKey(exercise.name) &&
-                $0.wasCompleted &&
-                $0.trainingCompletion?.isReverted == false
+                    $0.wasCompleted &&
+                    $0.trainingCompletion?.isReverted == false
             }
             .sorted {
                 let lhsDate = $0.trainingCompletion?.completedAt ?? .distantPast
@@ -884,8 +902,8 @@ struct TrainingDetailView: View {
         return setLogs
             .filter {
                 $0.trainingCompletion?.id == completedProtocolLog.id &&
-                exerciseProgressKey($0.exerciseName) == exerciseProgressKey(exercise.name) &&
-                $0.wasCompleted
+                    exerciseProgressKey($0.exerciseName) == exerciseProgressKey(exercise.name) &&
+                    $0.wasCompleted
             }
             .sorted { $0.setNumber < $1.setNumber }
     }
@@ -1076,92 +1094,94 @@ struct TrainingDetailView: View {
             return
         }
         do {
-        // Display-only snapshot for the completion report (level-up banner, session stats).
-        let levelBefore = profile.level
-        let rankBefore = profile.rankCode
-        let sessionDuration = sessionStart.map { Date.now.timeIntervalSince($0) }
-        let workoutVolume = sessionVolume
-        let workoutSets = totalLoggedSets
-        let completedExercises = exercises.filter { (states[$0.id]?.completedSets ?? 0) + (states[$0.id]?.extraSets ?? 0) > 0 }
-        let improvements = workoutImprovements(for: completedExercises)
-        var exerciseXP = 0
-        var progressionBonus = 0
-        var messages: [String] = []
+            // Display-only snapshot for the completion report (level-up banner, session stats).
+            let levelBefore = profile.level
+            let rankBefore = profile.rankCode
+            let sessionDuration = sessionStart.map { Date.now.timeIntervalSince($0) }
+            let workoutVolume = sessionVolume
+            let workoutSets = totalLoggedSets
+            let completedExercises = exercises.filter { (states[$0.id]?.completedSets ?? 0) + (states[$0.id]?.extraSets ?? 0) > 0 }
+            let improvements = workoutImprovements(for: completedExercises)
+            var exerciseXP = 0
+            var progressionBonus = 0
+            var messages: [String] = []
 
-        let perfectCompletion = !exercises.isEmpty && exercises.allSatisfy { (states[$0.id]?.completedSets ?? 0) >= $0.plannedSets }
-        let completion = TrainingCompletion(trainingProtocol: training, totalXPEarned: 0, baseXPEarned: training.baseXP, exerciseXPEarned: 0, progressionBonusXPEarned: 0, rewardTokensEarned: 0, wasPerfectCompletion: perfectCompletion)
-        modelContext.insert(completion)
+            let perfectCompletion = !exercises.isEmpty && exercises.allSatisfy { (states[$0.id]?.completedSets ?? 0) >= $0.plannedSets }
+            let completion = TrainingCompletion(trainingProtocol: training, totalXPEarned: 0, baseXPEarned: training.baseXP, exerciseXPEarned: 0, progressionBonusXPEarned: 0, rewardTokensEarned: 0, wasPerfectCompletion: perfectCompletion)
+            modelContext.insert(completion)
 
-        for exercise in completedExercises {
-            let state = states[exercise.id] ?? initialState(for: exercise)
-            let progress = progress(for: exercise) ?? ExerciseProgress(exerciseName: exercise.name)
-            if progress.completionsCount == 0 { modelContext.insert(progress) }
-            let totalSets = state.completedSets + state.extraSets
-            let setSnapshots = completedSnapshots(for: exercise, state: state)
-            let scoringWeight = setSnapshots.compactMap(\.weight).max() ?? state.actualWeight
-            let scoringReps = setSnapshots.compactMap(\.reps).max() ?? state.actualReps
-            let scoringDuration = setSnapshots.compactMap(\.durationSeconds).max() ?? state.actualDurationSeconds
-            let totalVolume = volume(for: setSnapshots, exercise: exercise)
-            let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: state.completedSets, extraSets: state.extraSets, weight: scoringWeight, reps: scoringReps, durationSeconds: scoringDuration, didIncreaseWeight: state.hasWeightProgression, totalVolume: totalVolume)
-            exerciseXP += result.xp
-            let baselineExerciseXP = (min(state.completedSets, exercise.plannedSets) * 10) + (min(state.extraSets, 3) * 12) + (state.completedSets >= exercise.plannedSets ? 20 : 0)
-            progressionBonus += max(0, result.xp - baselineExerciseXP)
-            messages.append(contentsOf: result.messages.map { "\(exercise.name): \($0)" })
-            for snapshot in setSnapshots {
-                modelContext.insert(ExerciseSetLog(trainingCompletion: completion, exerciseName: exercise.name, setNumber: snapshot.setNumber, actualWeightValue: snapshot.weight, actualWeightText: snapshot.weight.map { ProgressionService.formatWeight($0) }, actualReps: snapshot.reps, actualDurationSeconds: snapshot.durationSeconds, wasCompleted: snapshot.setNumber <= totalSets, isExtraSet: snapshot.isExtraSet, causedWeightIncrease: state.hasWeightProgression && snapshot.weight == scoringWeight, pointsEarned: snapshot.isExtraSet ? 1.5 : 1, xpEarned: snapshot.setNumber == 1 ? result.xp : 0))
+            for exercise in completedExercises {
+                let state = states[exercise.id] ?? initialState(for: exercise)
+                let progress = progress(for: exercise) ?? ExerciseProgress(exerciseName: exercise.name)
+                if progress.completionsCount == 0 {
+                    modelContext.insert(progress)
+                }
+                let totalSets = state.completedSets + state.extraSets
+                let setSnapshots = completedSnapshots(for: exercise, state: state)
+                let scoringWeight = setSnapshots.compactMap(\.weight).max() ?? state.actualWeight
+                let scoringReps = setSnapshots.compactMap(\.reps).max() ?? state.actualReps
+                let scoringDuration = setSnapshots.compactMap(\.durationSeconds).max() ?? state.actualDurationSeconds
+                let totalVolume = volume(for: setSnapshots, exercise: exercise)
+                let result = ProgressionService.scoreExerciseCompletion(progress: progress, exercise: exercise, completedSets: state.completedSets, extraSets: state.extraSets, weight: scoringWeight, reps: scoringReps, durationSeconds: scoringDuration, didIncreaseWeight: state.hasWeightProgression, totalVolume: totalVolume)
+                exerciseXP += result.xp
+                let baselineExerciseXP = (min(state.completedSets, exercise.plannedSets) * 10) + (min(state.extraSets, 3) * 12) + (state.completedSets >= exercise.plannedSets ? 20 : 0)
+                progressionBonus += max(0, result.xp - baselineExerciseXP)
+                messages.append(contentsOf: result.messages.map { "\(exercise.name): \($0)" })
+                for snapshot in setSnapshots {
+                    modelContext.insert(ExerciseSetLog(trainingCompletion: completion, exerciseName: exercise.name, setNumber: snapshot.setNumber, actualWeightValue: snapshot.weight, actualWeightText: snapshot.weight.map { ProgressionService.formatWeight($0) }, actualReps: snapshot.reps, actualDurationSeconds: snapshot.durationSeconds, wasCompleted: snapshot.setNumber <= totalSets, isExtraSet: snapshot.isExtraSet, causedWeightIncrease: state.hasWeightProgression && snapshot.weight == scoringWeight, pointsEarned: snapshot.isExtraSet ? 1.5 : 1, xpEarned: snapshot.setNumber == 1 ? result.xp : 0))
+                }
             }
-        }
 
-        let perfectBonus = perfectCompletion ? 25 : 0
-        let rawTokens = 1 + (perfectBonus > 0 ? 1 : 0)
-        let rawTotalXP = training.baseXP + exerciseXP + perfectBonus
-        let settlement = ProgressionService.settleTrainingRewards(for: profile, rawXP: rawTotalXP, rawTokens: rawTokens, wasPerfectCompletion: perfectCompletion)
-        completion.totalXPEarned = settlement.finalXP
-        completion.exerciseXPEarned = exerciseXP
-        completion.progressionBonusXPEarned = progressionBonus + perfectBonus
-        completion.rewardTokensEarned = settlement.finalTokens
-        if training.trainingNumber == profile.currentTrainingIndex {
-            profile.currentTrainingIndex = ProgressionService.nextTrainingIndex(after: training.trainingNumber)
-        }
-        if settlement.debtPaid > 0 {
-            messages.append("[Penalty] \(settlement.debtPaid) reward token paid discipline debt")
-        }
-        if settlement.disciplineModifierBefore < 1.0 {
-            messages.append("[Penalty] XP adjusted by \(Int((settlement.disciplineModifierBefore * 100).rounded()))% discipline modifier")
-        }
-        modelContext.insert(ActivityLog(type: "trainingCompleted", title: training.title, details: "Strength protocol completed", sourceType: "training", sourceID: completion.id.uuidString, xpDelta: settlement.finalXP, tokenDelta: settlement.finalTokens))
-        let questBonus = completeScheduledTrainingQuestIfReady(trainingCompletions: completions + [completion], cardioSessions: cardioSessions)
-        if let questBonus {
-            messages.append("[Quest] \(questBonus.title): +\(questBonus.xp) XP" + (questBonus.token > 0 ? ", +\(questBonus.token) token" : ""))
-        }
-        try modelContext.save()
-        TrainingDraftStore.remove(for: training.id)
-        stopRestServicesIfNeeded()
-        HapticFeedback.success()
-        result = ProtocolCompletionResult(
-            trainingTitle: training.title,
-            weekNumber: training.weekNumber,
-            totalXP: settlement.finalXP,
-            tokenReward: settlement.finalTokens,
-            baseXP: training.baseXP,
-            exerciseXP: exerciseXP,
-            progressionBonus: progressionBonus,
-            perfectBonus: perfectBonus,
-            questBonusXP: questBonus?.xp ?? 0,
-            questTokenReward: questBonus?.token ?? 0,
-            highlights: messages,
-            improvements: improvements,
-            levelBefore: levelBefore,
-            levelAfter: profile.level,
-            rankBefore: rankBefore,
-            rankAfter: profile.rankCode,
-            currentXP: profile.currentXP,
-            xpNeeded: ProgressionService.xpNeeded(for: profile.level),
-            sessionDuration: sessionDuration,
-            totalVolume: workoutVolume,
-            totalSets: workoutSets,
-            wasPerfect: perfectCompletion
-        )
+            let perfectBonus = perfectCompletion ? 25 : 0
+            let rawTokens = 1 + (perfectBonus > 0 ? 1 : 0)
+            let rawTotalXP = training.baseXP + exerciseXP + perfectBonus
+            let settlement = ProgressionService.settleTrainingRewards(for: profile, rawXP: rawTotalXP, rawTokens: rawTokens, wasPerfectCompletion: perfectCompletion)
+            completion.totalXPEarned = settlement.finalXP
+            completion.exerciseXPEarned = exerciseXP
+            completion.progressionBonusXPEarned = progressionBonus + perfectBonus
+            completion.rewardTokensEarned = settlement.finalTokens
+            if training.trainingNumber == profile.currentTrainingIndex {
+                profile.currentTrainingIndex = ProgressionService.nextTrainingIndex(after: training.trainingNumber)
+            }
+            if settlement.debtPaid > 0 {
+                messages.append("[Penalty] \(settlement.debtPaid) reward token paid discipline debt")
+            }
+            if settlement.disciplineModifierBefore < 1.0 {
+                messages.append("[Penalty] XP adjusted by \(Int((settlement.disciplineModifierBefore * 100).rounded()))% discipline modifier")
+            }
+            modelContext.insert(ActivityLog(type: "trainingCompleted", title: training.title, details: "Strength protocol completed", sourceType: "training", sourceID: completion.id.uuidString, xpDelta: settlement.finalXP, tokenDelta: settlement.finalTokens))
+            let questBonus = completeScheduledTrainingQuestIfReady(trainingCompletions: completions + [completion], cardioSessions: cardioSessions)
+            if let questBonus {
+                messages.append("[Quest] \(questBonus.title): +\(questBonus.xp) XP" + (questBonus.token > 0 ? ", +\(questBonus.token) token" : ""))
+            }
+            try modelContext.save()
+            TrainingDraftStore.remove(for: training.id)
+            stopRestServicesIfNeeded()
+            HapticFeedback.success()
+            result = ProtocolCompletionResult(
+                trainingTitle: training.title,
+                weekNumber: training.weekNumber,
+                totalXP: settlement.finalXP,
+                tokenReward: settlement.finalTokens,
+                baseXP: training.baseXP,
+                exerciseXP: exerciseXP,
+                progressionBonus: progressionBonus,
+                perfectBonus: perfectBonus,
+                questBonusXP: questBonus?.xp ?? 0,
+                questTokenReward: questBonus?.token ?? 0,
+                highlights: messages,
+                improvements: improvements,
+                levelBefore: levelBefore,
+                levelAfter: profile.level,
+                rankBefore: rankBefore,
+                rankAfter: profile.rankCode,
+                currentXP: profile.currentXP,
+                xpNeeded: ProgressionService.xpNeeded(for: profile.level),
+                sessionDuration: sessionDuration,
+                totalVolume: workoutVolume,
+                totalSets: workoutSets,
+                wasPerfect: perfectCompletion
+            )
         } catch {
             modelContext.rollback()
             systemMessage = "Training could not be saved. Your workout draft is still available. \(error.localizedDescription)"
@@ -1191,7 +1211,7 @@ struct TrainingDetailView: View {
         let totalSets = state.completedSets + state.extraSets
         let snapshots = state.setSnapshots.filter { $0.setNumber <= totalSets }.sorted { $0.setNumber < $1.setNumber }
         guard snapshots.count == totalSets else {
-            return (1...max(totalSets, 1)).map { setNumber in
+            return (1 ... max(totalSets, 1)).map { setNumber in
                 ExerciseSetSnapshot(
                     setNumber: setNumber,
                     weight: snapshotWeight(for: exercise, state: state, setNumber: setNumber),

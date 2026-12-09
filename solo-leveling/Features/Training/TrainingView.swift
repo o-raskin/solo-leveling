@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct TrainingView: View {
     @Query(sort: \TrainingProtocol.orderIndex) private var protocols: [TrainingProtocol]
@@ -12,11 +12,25 @@ struct TrainingView: View {
     @State private var showExercisePreview = false
     private let router = AppRouter.shared
 
-    private var profile: UserProfile? { profiles.first }
-    private var weeklyCardioCount: Int { min(ProgressionService.weeklyCardioSessions(from: cardioSessions).filter(\.countedTowardMandatoryWeeklyTarget).count, 2) }
-    private var currentProtocol: TrainingProtocol? { protocols.first { $0.trainingNumber == profile?.currentTrainingIndex } }
-    private var weeks: [Int] { Array(Set(protocols.map(\.weekNumber))).sorted() }
-    private var clearedThisCycle: Int { protocols.filter(isCompletedInCurrentCycle).count }
+    private var profile: UserProfile? {
+        profiles.first
+    }
+
+    private var weeklyCardioCount: Int {
+        min(ProgressionService.weeklyCardioSessions(from: cardioSessions).filter(\.countedTowardMandatoryWeeklyTarget).count, 2)
+    }
+
+    private var currentProtocol: TrainingProtocol? {
+        protocols.first { $0.trainingNumber == profile?.currentTrainingIndex }
+    }
+
+    private var weeks: [Int] {
+        Array(Set(protocols.map(\.weekNumber))).sorted()
+    }
+
+    private var clearedThisCycle: Int {
+        protocols.filter(isCompletedInCurrentCycle).count
+    }
 
     var body: some View {
         NavigationStack {
@@ -44,14 +58,13 @@ struct TrainingView: View {
         let draft = draftSummary(for: training)
         let planSummary = [
             "\(protocolExercises.count) exercises",
-            training.estimatedDurationMinutes.map { "About \($0) min" }
+            training.estimatedDurationMinutes.map { "About \($0) min" },
         ].compactMap { $0 }.joined(separator: " · ")
-        let summary: String
-        switch draft?.loggedSets {
-        case nil: summary = planSummary
-        case 0: summary = "Set adjustments saved"
-        case 1: summary = "1 set logged"
-        case let count?: summary = "\(count) sets logged"
+        let summary: String = switch draft?.loggedSets {
+        case nil: planSummary
+        case 0: "Set adjustments saved"
+        case 1: "1 set logged"
+        case let count?: "\(count) sets logged"
         }
 
         return VStack(alignment: .leading, spacing: 12) {
@@ -205,8 +218,12 @@ struct TrainingView: View {
     }
 
     private func status(for training: TrainingProtocol) -> String {
-        if training.trainingNumber == profile?.currentTrainingIndex { return "recommended" }
-        if isCompletedInCurrentCycle(training) { return "completed" }
+        if training.trainingNumber == profile?.currentTrainingIndex {
+            return "recommended"
+        }
+        if isCompletedInCurrentCycle(training) {
+            return "completed"
+        }
         return "locked"
     }
 
@@ -217,8 +234,8 @@ struct TrainingView: View {
     private func isCompletedInCurrentCycle(_ training: TrainingProtocol) -> Bool {
         completions.contains {
             !$0.isReverted &&
-            $0.trainingProtocol?.id == training.id &&
-            isInCurrentTrainingCycle($0)
+                $0.trainingProtocol?.id == training.id &&
+                isInCurrentTrainingCycle($0)
         }
     }
 

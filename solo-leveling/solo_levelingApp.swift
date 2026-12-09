@@ -1,9 +1,9 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 import UserNotifications
 
 @main
-struct solo_levelingApp: App {
+struct SoloLevelingApp: App {
     private let notificationDelegate = NotificationPresentationDelegate()
 
     var sharedModelContainer: ModelContainer = {

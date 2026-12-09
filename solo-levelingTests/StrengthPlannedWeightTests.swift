@@ -1,5 +1,5 @@
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct StrengthPlannedWeightTests {
     @Test func effectiveExerciseWeightKeepsHigherOriginalPlan() {
@@ -21,7 +21,7 @@ struct StrengthPlannedWeightTests {
     @Test func plannedWeightCanUseProgressRecordedUnderExerciseAlias() throws {
         let exercise = ShadowFitTestSupport.weightedExercise(name: "Romanian deadlift", plannedWeight: 30)
         let progressRecords = [
-            ExerciseProgress(exerciseName: "RDL", lastUsedWeightValue: 40)
+            ExerciseProgress(exerciseName: "RDL", lastUsedWeightValue: 40),
         ]
         let exerciseKey = ProgressionService.exerciseProgressKey(for: exercise.name)
         let progress = try #require(progressRecords.first {
@@ -35,7 +35,7 @@ struct StrengthPlannedWeightTests {
     @Test func plannedWeightStillWinsWhenAliasProgressIsLowerThanPlan() throws {
         let exercise = ShadowFitTestSupport.weightedExercise(name: "Romanian deadlift", plannedWeight: 45)
         let progressRecords = [
-            ExerciseProgress(exerciseName: "RDL", lastUsedWeightValue: 40)
+            ExerciseProgress(exerciseName: "RDL", lastUsedWeightValue: 40),
         ]
         let exerciseKey = ProgressionService.exerciseProgressKey(for: exercise.name)
         let progress = try #require(progressRecords.first {

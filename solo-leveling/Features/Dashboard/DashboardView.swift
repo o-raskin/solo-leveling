@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct DashboardView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -58,7 +58,9 @@ struct DashboardView: View {
             .sheet(isPresented: $showRestDay) { RestDayReportView() }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in date = .now }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { date = .now }
+                if phase == .active {
+                    date = .now
+                }
             }
         }
     }
@@ -482,33 +484,69 @@ private struct TodayActivityStrip: View {
     }
 
     private func symbol(for day: DayActivity) -> String {
-        if day.strength > 0 && day.cardio > 0 { return "bolt.heart.fill" }
-        if day.hasTraining { return day.strength > 0 ? "dumbbell.fill" : "heart.fill" }
-        if day.restDay { return "moon.fill" }
-        if day.quests > 0 { return "checkmark" }
-        if day.penalty { return "exclamationmark" }
+        if day.strength > 0, day.cardio > 0 {
+            return "bolt.heart.fill"
+        }
+        if day.hasTraining {
+            return day.strength > 0 ? "dumbbell.fill" : "heart.fill"
+        }
+        if day.restDay {
+            return "moon.fill"
+        }
+        if day.quests > 0 {
+            return "checkmark"
+        }
+        if day.penalty {
+            return "exclamationmark"
+        }
         return "minus"
     }
 
     private func tint(for day: DayActivity) -> Color {
-        if day.strength > 0 && day.cardio > 0 { return AppTheme.cyan }
-        if day.strength > 0 { return AppTheme.strength }
-        if day.cardio > 0 { return AppTheme.cardio }
-        if day.restDay { return AppTheme.rest }
-        if day.quests > 0 { return AppTheme.quest }
-        if day.penalty { return AppTheme.penalty }
+        if day.strength > 0, day.cardio > 0 {
+            return AppTheme.cyan
+        }
+        if day.strength > 0 {
+            return AppTheme.strength
+        }
+        if day.cardio > 0 {
+            return AppTheme.cardio
+        }
+        if day.restDay {
+            return AppTheme.rest
+        }
+        if day.quests > 0 {
+            return AppTheme.quest
+        }
+        if day.penalty {
+            return AppTheme.penalty
+        }
         return AppTheme.textMuted
     }
 
     private func accessibilityText(for day: DayActivity) -> String {
         var parts = [day.date.formatted(.dateTime.weekday(.wide))]
-        if calendar.isDate(day.date, inSameDayAs: today) { parts.append("today") }
-        if day.strength > 0 { parts.append("strength") }
-        if day.cardio > 0 { parts.append("cardio") }
-        if day.restDay { parts.append("rest day") }
-        if day.quests > 0 { parts.append("\(day.quests) quests") }
-        if day.penalty { parts.append("penalty") }
-        if !day.isActive && !day.penalty { parts.append("no activity") }
+        if calendar.isDate(day.date, inSameDayAs: today) {
+            parts.append("today")
+        }
+        if day.strength > 0 {
+            parts.append("strength")
+        }
+        if day.cardio > 0 {
+            parts.append("cardio")
+        }
+        if day.restDay {
+            parts.append("rest day")
+        }
+        if day.quests > 0 {
+            parts.append("\(day.quests) quests")
+        }
+        if day.penalty {
+            parts.append("penalty")
+        }
+        if !day.isActive, !day.penalty {
+            parts.append("no activity")
+        }
         return parts.joined(separator: ", ")
     }
 }

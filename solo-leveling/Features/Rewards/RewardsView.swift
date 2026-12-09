@@ -5,7 +5,9 @@ private enum RewardTokenSection: String, CaseIterable, Identifiable {
     case shop = "Shop"
     case history = "History"
 
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
 }
 
 struct RewardsView: View {
@@ -23,8 +25,14 @@ struct RewardsView: View {
         self.wrapInNavigation = wrapInNavigation
     }
 
-    private var profile: UserProfile? { profiles.first }
-    private var activeRewards: [Reward] { rewards.filter(\.isActive) }
+    private var profile: UserProfile? {
+        profiles.first
+    }
+
+    private var activeRewards: [Reward] {
+        rewards.filter(\.isActive)
+    }
+
     private var tokenLedgerEntries: [RewardTokenLedgerEntry] {
         RewardTokenLedgerService.entries(from: activityLogs)
     }
@@ -179,7 +187,9 @@ struct RewardsView: View {
             SectionHeader(title: title, tint: AppTheme.rankGold)
             VStack(spacing: AppTheme.Spacing.m) {
                 ForEach(rewards) { reward in
-                    if reward.id != rewards.first?.id { Divider() }
+                    if reward.id != rewards.first?.id {
+                        Divider()
+                    }
                     rewardRow(reward)
                 }
             }
@@ -262,12 +272,12 @@ struct RewardsView: View {
 
     private func rewardIcon(for category: String) -> String {
         switch category.lowercased() {
-        case "food": return "fork.knife"
-        case "lifestyle": return "cup.and.saucer.fill"
-        case "shopping": return "bag.fill"
-        case "travel": return "airplane"
-        case "entertainment": return "gamecontroller.fill"
-        default: return "gift.fill"
+        case "food": "fork.knife"
+        case "lifestyle": "cup.and.saucer.fill"
+        case "shopping": "bag.fill"
+        case "travel": "airplane"
+        case "entertainment": "gamecontroller.fill"
+        default: "gift.fill"
         }
     }
 
@@ -307,7 +317,9 @@ struct RewardsView: View {
     }
 
     private func tokenHistoryStatusText(for entry: RewardTokenLedgerEntry) -> String {
-        if entry.isReverted { return "reverted" }
+        if entry.isReverted {
+            return "reverted"
+        }
         switch entry.type {
         case ActivityLogType.trainingCompleted.rawValue: return "training"
         case ActivityLogType.cardioCompleted.rawValue: return "cardio"
@@ -323,19 +335,21 @@ struct RewardsView: View {
 
     private func tokenHistoryIcon(for entry: RewardTokenLedgerEntry) -> String {
         switch entry.type {
-        case ActivityLogType.trainingCompleted.rawValue: return "figure.strengthtraining.traditional"
-        case ActivityLogType.cardioCompleted.rawValue: return "heart.fill"
-        case ActivityLogType.questCompleted.rawValue: return "checklist.checked"
-        case ActivityLogType.rewardRedeemed.rawValue: return "gift.fill"
-        case ActivityLogType.ledgerRolledBack.rawValue: return "arrow.uturn.backward.circle.fill"
-        case ActivityLogType.progressImported.rawValue: return "square.and.arrow.down.fill"
-        case ActivityLogType.progressRecalculated.rawValue: return "arrow.triangle.2.circlepath"
-        default: return "hexagon.fill"
+        case ActivityLogType.trainingCompleted.rawValue: "figure.strengthtraining.traditional"
+        case ActivityLogType.cardioCompleted.rawValue: "heart.fill"
+        case ActivityLogType.questCompleted.rawValue: "checklist.checked"
+        case ActivityLogType.rewardRedeemed.rawValue: "gift.fill"
+        case ActivityLogType.ledgerRolledBack.rawValue: "arrow.uturn.backward.circle.fill"
+        case ActivityLogType.progressImported.rawValue: "square.and.arrow.down.fill"
+        case ActivityLogType.progressRecalculated.rawValue: "arrow.triangle.2.circlepath"
+        default: "hexagon.fill"
         }
     }
 
     private func tokenHistoryTint(for entry: RewardTokenLedgerEntry) -> Color {
-        if entry.isReverted { return AppTheme.locked }
+        if entry.isReverted {
+            return AppTheme.locked
+        }
         switch entry.type {
         case ActivityLogType.trainingCompleted.rawValue: return AppTheme.strength
         case ActivityLogType.cardioCompleted.rawValue: return AppTheme.cardio

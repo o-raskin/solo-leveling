@@ -7,14 +7,13 @@
 
 import XCTest
 
-final class solo_levelingUITests: XCTestCase {
-
+final class SoloLevelingUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testPrimaryTabsExposeExpectedScreens() throws {
+    func testPrimaryTabsExposeExpectedScreens() {
         let app = launchApp()
 
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
@@ -42,7 +41,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testExportProgressPresentsFileExporter() throws {
+    func testExportProgressPresentsFileExporter() {
         let app = launchApp()
 
         app.buttons["Profile"].tap()
@@ -59,7 +58,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testProfileRankEmblemScrollsWithHunterCard() throws {
+    func testProfileRankEmblemScrollsWithHunterCard() {
         let app = launchApp()
 
         app.buttons["Profile"].tap()
@@ -107,7 +106,9 @@ final class solo_levelingUITests: XCTestCase {
         try saveAuditScreenshot(named: "15-history-calendar")
 
         let presentation = app.segmentedControls["historyPresentationPicker"]
-        if !presentation.isHittable { app.swipeDown() }
+        if !presentation.isHittable {
+            app.swipeDown()
+        }
         presentation.buttons["Timeline"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["historyFilterPicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(todayButton.waitForNonExistence(timeout: 3))
@@ -117,7 +118,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testRewardTokenHistoryIsReachableFromDashboard() throws {
+    func testRewardTokenHistoryIsReachableFromDashboard() {
         let app = launchApp()
 
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
@@ -166,7 +167,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testTodayResumesAtTheNextSetAfterKeepingDraft() throws {
+    func testTodayResumesAtTheNextSetAfterKeepingDraft() {
         let app = launchApp(sessionID: UUID())
         let today = app.buttons["todayPrimaryAction"]
         XCTAssertTrue(today.waitForExistence(timeout: 5))
@@ -210,7 +211,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testExactRepsEntryValidatesAndUndoRestoresTheActiveSet() throws {
+    func testExactRepsEntryValidatesAndUndoRestoresTheActiveSet() {
         let app = launchApp()
         let start = app.buttons["todayPrimaryAction"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -260,7 +261,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testLoggingRecoveryUpdatesTodayRecommendation() throws {
+    func testLoggingRecoveryUpdatesTodayRecommendation() {
         let app = launchApp()
         app.buttons["Quests"].tap()
         let weekly = app.segmentedControls.buttons["Weekly"]
@@ -289,7 +290,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testTodayOpensMissedTrainingReportFromWeeklyProgress() throws {
+    func testTodayOpensMissedTrainingReportFromWeeklyProgress() {
         let app = launchApp()
         let report = app.buttons["dashboardReportMissedTraining"]
         XCTAssertTrue(report.waitForExistence(timeout: 5))
@@ -310,7 +311,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testCardioRequiresDistanceAndSavesExactMinutes() throws {
+    func testCardioRequiresDistanceAndSavesExactMinutes() {
         let app = launchApp()
         let logCardio = app.buttons["dashboardLogCardio"]
         XCTAssertTrue(logCardio.waitForExistence(timeout: 3))
@@ -341,7 +342,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testCardioActivityChangeAllowsSavingEllipticalWithoutDistance() throws {
+    func testCardioActivityChangeAllowsSavingEllipticalWithoutDistance() {
         let app = launchApp()
         let shortcut = app.buttons["dashboardLogCardio"]
         XCTAssertTrue(shortcut.waitForExistence(timeout: 5))
@@ -379,7 +380,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testCalendarAndProfileSettingsRemainReachableAtLargestTextSize() throws {
+    func testCalendarAndProfileSettingsRemainReachableAtLargestTextSize() {
         let app = launchApp(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         app.buttons["History"].tap()
         let jumpToToday = app.buttons["Jump to today"]
@@ -414,7 +415,7 @@ final class solo_levelingUITests: XCTestCase {
         let nextExercise = app.buttons["nextExerciseButton"]
         let dockFinish = app.buttons["dockFinishButton"]
         var loggedSets = 0
-        for _ in 0..<60 {
+        for _ in 0 ..< 60 {
             if completeSet.isHittable {
                 completeSet.tap()
                 loggedSets += 1
@@ -470,7 +471,9 @@ final class solo_levelingUITests: XCTestCase {
         scrollIntoView(reps, in: app)
         replaceText(in: reps, with: "11")
         let keyboardDone = app.buttons["Done"]
-        if keyboardDone.isHittable { keyboardDone.tap() }
+        if keyboardDone.isHittable {
+            keyboardDone.tap()
+        }
         app.buttons["Save correction"].tap()
         let correctionApplied = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Correction applied")).firstMatch
         XCTAssertTrue(correctionApplied.waitForExistence(timeout: 3))
@@ -515,7 +518,7 @@ final class solo_levelingUITests: XCTestCase {
         let completed = app.buttons["questCompletedDisclosure"]
         XCTAssertTrue(completed.waitForExistence(timeout: 3))
         let board = app.scrollViews.firstMatch
-        for _ in 0..<6 where !completed.isHittable {
+        for _ in 0 ..< 6 where !completed.isHittable {
             board.swipeUp()
         }
         XCTAssertTrue(completed.isHittable, "The completed-quests header should be reachable")
@@ -566,7 +569,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchPerformance() throws {
+    func testLaunchPerformance() {
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             let app = XCUIApplication()
             app.launchArguments = ["-ui-testing"]
@@ -575,7 +578,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testRedeemingRewardUpdatesBalanceAndRecordsTheSpend() throws {
+    func testRedeemingRewardUpdatesBalanceAndRecordsTheSpend() {
         let app = launchApp(arguments: ["-ui-test-reward-balance"])
         let rewards = app.buttons["dashboardRewardTokensCard"]
         XCTAssertTrue(rewards.waitForExistence(timeout: 5))
@@ -596,7 +599,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testResetRequiresExactConfirmationAndClearsProfileProgress() throws {
+    func testResetRequiresExactConfirmationAndClearsProfileProgress() {
         let app = launchApp(arguments: ["-ui-test-reward-balance"])
         XCTAssertTrue(openSettings(in: app))
         let reset = app.buttons["openResetProgressButton"]
@@ -621,7 +624,7 @@ final class solo_levelingUITests: XCTestCase {
     }
 
     @MainActor
-    func testImportOpensFilePickerAndCanBeCancelled() throws {
+    func testImportOpensFilePickerAndCanBeCancelled() {
         let app = launchApp()
         XCTAssertTrue(openSettings(in: app))
         let importButton = app.buttons["importProgressButton"]
@@ -654,7 +657,9 @@ final class solo_levelingUITests: XCTestCase {
     @MainActor
     private func showHistoryTimeline(in app: XCUIApplication) {
         let timeline = app.segmentedControls["historyPresentationPicker"].buttons["Timeline"]
-        for _ in 0..<4 where !timeline.isHittable { app.swipeDown() }
+        for _ in 0 ..< 4 where !timeline.isHittable {
+            app.swipeDown()
+        }
         timeline.tap()
     }
 
@@ -700,7 +705,7 @@ final class solo_levelingUITests: XCTestCase {
     @MainActor
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 8) {
         var swipes = 0
-        while swipes < maxSwipes && element.exists && element.frame.midY > app.frame.height * 0.62 {
+        while swipes < maxSwipes, element.exists, element.frame.midY > app.frame.height * 0.62 {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38))
             start.press(forDuration: 0.05, thenDragTo: end)

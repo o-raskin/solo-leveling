@@ -40,7 +40,7 @@ enum ProgressResetService {
         TrainingDraftStore.removeAll(defaults: draftDefaults)
     }
 
-    private static func delete<T: PersistentModel>(_ type: T.Type, from context: ModelContext) throws {
+    private static func delete<T: PersistentModel>(_: T.Type, from context: ModelContext) throws {
         for item in try context.fetch(FetchDescriptor<T>()) {
             context.delete(item)
         }

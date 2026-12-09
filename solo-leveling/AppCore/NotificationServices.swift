@@ -49,7 +49,7 @@ enum RestTimerNotificationService {
             try await center.add(request)
         } catch {
             #if DEBUG
-            print("Failed to schedule rest timer notification: \(error.localizedDescription)")
+                print("Failed to schedule rest timer notification: \(error.localizedDescription)")
             #endif
         }
     }
@@ -80,11 +80,11 @@ enum DailyReminderNotificationService {
     static func authorizationState(center: any NotificationScheduling = UNUserNotificationCenter.current()) async -> DailyReminderAuthorizationState {
         switch await center.authorizationStatus() {
         case .authorized, .provisional, .ephemeral:
-            return .authorized
+            .authorized
         case .denied:
-            return .denied
+            .denied
         default:
-            return .notDetermined
+            .notDetermined
         }
     }
 
@@ -126,7 +126,7 @@ enum DailyReminderNotificationService {
             try await center.add(request)
         } catch {
             #if DEBUG
-            print("Failed to schedule daily reminder notification: \(error.localizedDescription)")
+                print("Failed to schedule daily reminder notification: \(error.localizedDescription)")
             #endif
         }
         return state
@@ -144,7 +144,7 @@ enum DailyReminderNotificationService {
         case .denied:
             return .denied
         case .notDetermined:
-            let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            let granted = await (try? center.requestAuthorization(options: [.alert, .sound])) ?? false
             return granted ? .authorized : .denied
         default:
             return .notDetermined

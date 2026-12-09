@@ -22,18 +22,19 @@ enum DailyQuestService {
         calendar: Calendar = .current
     ) -> Bool {
         if quest.cadence == QuestCadence.weekly.rawValue,
-           let interval = ProgressionService.mondayFirstCalendar().dateInterval(of: .weekOfYear, for: now) {
+           let interval = ProgressionService.mondayFirstCalendar().dateInterval(of: .weekOfYear, for: now)
+        {
             return completions.contains {
                 !$0.isReverted &&
-                $0.dailyQuest?.id == quest.id &&
-                interval.contains($0.completedAt)
+                    $0.dailyQuest?.id == quest.id &&
+                    interval.contains($0.completedAt)
             }
         }
 
         return completions.contains {
             !$0.isReverted &&
-            $0.dailyQuest?.id == quest.id &&
-            calendar.isDate($0.completedAt, inSameDayAs: now)
+                $0.dailyQuest?.id == quest.id &&
+                calendar.isDate($0.completedAt, inSameDayAs: now)
         }
     }
 
@@ -47,8 +48,7 @@ enum DailyQuestService {
         modelContext: ModelContext,
         now: Date = .now
     ) -> QuestCompletionResult? {
-        guard !isAutomatic(quest) else { return nil }
-        guard !isCompletedForCadence(quest, completions: completions, now: now) else { return nil }
+        guard !isAutomatic(quest), !isCompletedForCadence(quest, completions: completions, now: now) else { return nil }
 
         let awardedXP = quest.xpReward
         ProgressionService.addXP(to: profile, xp: awardedXP, tokens: quest.tokenReward)

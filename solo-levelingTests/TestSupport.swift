@@ -1,6 +1,6 @@
 import Foundation
-import SwiftData
 @testable import solo_leveling
+import SwiftData
 
 enum ShadowFitTestSupport {
     @MainActor
@@ -13,13 +13,13 @@ enum ShadowFitTestSupport {
 
     @MainActor
     static func seedCounts(in context: ModelContext) throws -> [String: Int] {
-        [
-            "profiles": try context.fetchCount(FetchDescriptor<UserProfile>()),
-            "nutritionGoals": try context.fetchCount(FetchDescriptor<NutritionGoal>()),
-            "trainingProtocols": try context.fetchCount(FetchDescriptor<TrainingProtocol>()),
-            "cardioProtocols": try context.fetchCount(FetchDescriptor<CardioProtocol>()),
-            "dailyQuests": try context.fetchCount(FetchDescriptor<DailyQuest>()),
-            "rewards": try context.fetchCount(FetchDescriptor<Reward>())
+        try [
+            "profiles": context.fetchCount(FetchDescriptor<UserProfile>()),
+            "nutritionGoals": context.fetchCount(FetchDescriptor<NutritionGoal>()),
+            "trainingProtocols": context.fetchCount(FetchDescriptor<TrainingProtocol>()),
+            "cardioProtocols": context.fetchCount(FetchDescriptor<CardioProtocol>()),
+            "dailyQuests": context.fetchCount(FetchDescriptor<DailyQuest>()),
+            "rewards": context.fetchCount(FetchDescriptor<Reward>()),
         ]
     }
 }

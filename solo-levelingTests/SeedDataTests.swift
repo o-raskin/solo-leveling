@@ -1,6 +1,6 @@
+@testable import solo_leveling
 import SwiftData
 import Testing
-@testable import solo_leveling
 
 struct SeedDataTests {
     @Test

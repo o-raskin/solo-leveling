@@ -34,7 +34,9 @@ struct RestTimerContext: Identifiable {
     let startedAt: Date = .now
     var restDuration: TimeInterval = RestTimerContext.defaultDuration
 
-    var endsAt: Date { startedAt.addingTimeInterval(restDuration) }
+    var endsAt: Date {
+        startedAt.addingTimeInterval(restDuration)
+    }
 }
 
 enum WorkoutMetricField: Hashable {

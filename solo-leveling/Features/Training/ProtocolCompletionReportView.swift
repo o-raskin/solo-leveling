@@ -25,12 +25,19 @@ struct ProtocolCompletionResult: Identifiable {
     var totalSets = 0
     var wasPerfect = false
 
-    var displayedTotalXP: Int { totalXP + questBonusXP }
-    var displayedTokenReward: Int { tokenReward + questTokenReward }
+    var displayedTotalXP: Int {
+        totalXP + questBonusXP
+    }
+
+    var displayedTokenReward: Int {
+        tokenReward + questTokenReward
+    }
+
     var didLevelUp: Bool {
         guard let levelBefore, let levelAfter else { return false }
         return levelAfter > levelBefore
     }
+
     var didRankUp: Bool {
         guard let rankBefore, let rankAfter else { return false }
         return rankAfter != rankBefore
@@ -178,7 +185,9 @@ struct ProtocolCompletionReportView: View {
 
     private func durationText(_ duration: TimeInterval) -> String {
         let minutes = Int(duration / 60)
-        if minutes == 0 { return "Under 1 min" }
+        if minutes == 0 {
+            return "Under 1 min"
+        }
         return minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
     }
 }

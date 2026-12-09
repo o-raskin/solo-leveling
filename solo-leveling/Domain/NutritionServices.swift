@@ -23,7 +23,7 @@ protocol FoodPhotoAnalysisService {
 
 @MainActor
 struct MockFoodPhotoAnalysisService: FoodPhotoAnalysisService {
-    func analyzeFoodPhoto(_ imageData: Data) async throws -> FoodEntry {
+    func analyzeFoodPhoto(_: Data) async throws -> FoodEntry {
         FoodEntry(title: "AI Estimate Placeholder", calories: 0, protein: 0, fat: 0, carbs: 0, source: "aiEstimate", confidence: 0)
     }
 }

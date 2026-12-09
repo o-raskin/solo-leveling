@@ -1,5 +1,5 @@
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct CardioMetricTests {
     @Test func cardioCalculatesSpeedAndPace() throws {

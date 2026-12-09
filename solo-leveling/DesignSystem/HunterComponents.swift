@@ -40,11 +40,11 @@ struct HunterPanelModifier: ViewModifier {
 
     private var fillStyle: AnyShapeStyle {
         switch emphasis {
-        case .standard: return AnyShapeStyle(AppTheme.surface)
-        case .inset: return AnyShapeStyle(AppTheme.abyss)
-        case .active: return AnyShapeStyle(AppTheme.elevatedSurface)
+        case .standard: AnyShapeStyle(AppTheme.surface)
+        case .inset: AnyShapeStyle(AppTheme.abyss)
+        case .active: AnyShapeStyle(AppTheme.elevatedSurface)
         case .hero:
-            return AnyShapeStyle(
+            AnyShapeStyle(
                 LinearGradient(colors: [AppTheme.elevatedSurface, AppTheme.surface], startPoint: .top, endPoint: .bottom)
             )
         }
@@ -189,7 +189,7 @@ extension SectionHeader where Trailing == EmptyView {
         self.title = title
         self.subtitle = subtitle
         self.tint = tint
-        self.trailing = EmptyView()
+        trailing = EmptyView()
     }
 }
 
@@ -282,7 +282,9 @@ struct RewardChip: View {
         .accessibilityLabel(kind.spokenValue(value))
     }
 
-    private var tint: Color { kind == .xp ? AppTheme.purple : AppTheme.rankGold }
+    private var tint: Color {
+        kind == .xp ? AppTheme.purple : AppTheme.rankGold
+    }
 
     private func signed(_ value: Int) -> String {
         value >= 0 ? "+\(value)" : "\(value)"
@@ -478,7 +480,9 @@ struct HunterProgressBar: View {
     var height: CGFloat = 8
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var clamped: Double { min(max(progress.isFinite ? progress : 0, 0), 1) }
+    private var clamped: Double {
+        min(max(progress.isFinite ? progress : 0, 0), 1)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -512,7 +516,9 @@ struct ProgressRing<Center: View>: View {
     @ViewBuilder var center: Center
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var clamped: Double { min(max(progress.isFinite ? progress : 0, 0), 1) }
+    private var clamped: Double {
+        min(max(progress.isFinite ? progress : 0, 0), 1)
+    }
 
     var body: some View {
         ZStack {
@@ -536,7 +542,7 @@ extension ProgressRing where Center == EmptyView {
         self.progress = progress
         self.tint = tint
         self.lineWidth = lineWidth
-        self.center = EmptyView()
+        center = EmptyView()
     }
 }
 
@@ -552,12 +558,12 @@ struct SegmentPips: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(0..<max(total, 0), id: \.self) { index in
+            ForEach(0 ..< max(total, 0), id: \.self) { index in
                 Capsule()
                     .fill(index < filled ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.white.opacity(0.1)))
                     .frame(height: height)
             }
-            ForEach(0..<max(extra, 0), id: \.self) { _ in
+            ForEach(0 ..< max(extra, 0), id: \.self) { _ in
                 Capsule()
                     .fill(extraTint.gradient)
                     .frame(width: 14, height: height)
@@ -756,7 +762,6 @@ struct ResultHeroCard: View {
                     .foregroundStyle(AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .hunterPanel(tint: tint, emphasis: .hero, padding: 20)
@@ -810,8 +815,12 @@ struct SystemToast: Identifiable, Equatable {
 
     var announcement: String {
         var parts = [title, message].compactMap { $0 }
-        if let xp, xp != 0 { parts.append(RewardChip.Kind.xp.spokenValue(xp)) }
-        if let tokens, tokens != 0 { parts.append(RewardChip.Kind.tokens.spokenValue(tokens)) }
+        if let xp, xp != 0 {
+            parts.append(RewardChip.Kind.xp.spokenValue(xp))
+        }
+        if let tokens, tokens != 0 {
+            parts.append(RewardChip.Kind.tokens.spokenValue(tokens))
+        }
         return parts.joined(separator: ". ")
     }
 }

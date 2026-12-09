@@ -1,13 +1,13 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct CardioWeeklyRequirementTests {
     @Test func weeklyCardioRequirementCompletesAfterTwoCountedSessions() {
         let now = Date.now
         let sessions = [
             CardioSession(completedAt: now, cardioType: "running", durationMinutes: 30, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
-            CardioSession(completedAt: now, cardioType: "cycling", durationMinutes: 25, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true)
+            CardioSession(completedAt: now, cardioType: "cycling", durationMinutes: 25, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
         ]
 
         #expect(ProgressionService.weeklyCardioRequirementComplete(from: sessions, date: now) == true)
@@ -24,7 +24,7 @@ struct CardioWeeklyRequirementTests {
         let now = Date.now
         let sessions = [
             CardioSession(completedAt: now, cardioType: "running", durationMinutes: 30, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true),
-            CardioSession(completedAt: now, cardioType: "hiking", durationMinutes: 60, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true, isReverted: true)
+            CardioSession(completedAt: now, cardioType: "hiking", durationMinutes: 60, xpEarned: 50, progressionBonusXPEarned: 0, countedTowardMandatoryWeeklyTarget: true, isReverted: true),
         ]
 
         #expect(ProgressionService.weeklyCardioSessions(from: sessions, date: now).count == 1)

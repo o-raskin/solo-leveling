@@ -1,6 +1,6 @@
+@testable import solo_leveling
 import Testing
 import UserNotifications
-@testable import solo_leveling
 
 @MainActor
 struct NotificationDeliveryTests {
@@ -66,9 +66,11 @@ struct NotificationDeliveryTests {
             self.grantsPermission = grantsPermission
         }
 
-        func authorizationStatus() async -> UNAuthorizationStatus { status }
+        func authorizationStatus() async -> UNAuthorizationStatus {
+            status
+        }
 
-        func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        func requestAuthorization(options _: UNAuthorizationOptions) async throws -> Bool {
             permissionRequests += 1
             status = grantsPermission ? .authorized : .denied
             return grantsPermission
@@ -79,7 +81,9 @@ struct NotificationDeliveryTests {
         }
 
         func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
-            for identifier in identifiers { pending.removeValue(forKey: identifier) }
+            for identifier in identifiers {
+                pending.removeValue(forKey: identifier)
+            }
         }
 
         func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
