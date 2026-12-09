@@ -6,20 +6,34 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  workout:
+  picker-diagnostics:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.2.app
-      - name: Run the workout through saving, correcting, and undoing
+          name: solo-leveling-regression
+          run-id: 48296089993
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/failed-results
+      - name: Inspect the screenshots from the two file picker failures
         run: |
-          xcodebuild test -project solo-leveling.xcodeproj -scheme solo-leveling \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-            -parallel-testing-enabled NO \
-            -only-testing:solo-levelingUITests/SoloLevelingUITests/testCompletingWorkoutThroughSetDockShowsGateClearedReport
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          result="$RUNNER_TEMP/failed-results/SoloLeveling.xcresult"
+          for method in testExportProgressPresentsFileExporter testImportOpensFilePickerAndCanBeCancelled; do
+            dir="$RUNNER_TEMP/$method"
+            mkdir -p "$dir"
+            xcrun xcresulttool export attachments --path "$result" --output-path "$dir" --only-failures --test-id "SoloLevelingUITests/$method"
+            ls -lh "$dir"
+            cat "$dir/manifest.json"
+            for image in "$dir"/*.png "$dir"/*.jpg "$dir"/*.jpeg; do
+              if [[ ! -f "$image" ]]; then continue; fi
+              sips -s format jpeg -s formatOptions 65 -Z 550 "$image" --out "$RUNNER_TEMP/view.jpg" >/dev/null
+              echo "PICKER_IMAGE_BEGIN $method ${image##*/}"
+              base64 < "$RUNNER_TEMP/view.jpg" | fold -w 100
+              echo "PICKER_IMAGE_END"
+            done
+          done
