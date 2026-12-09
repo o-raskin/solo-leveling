@@ -411,25 +411,28 @@ final class SoloLevelingUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Exit workout"].waitForExistence(timeout: 3))
         let completeSet = app.buttons["completeSetButton"]
-        XCTAssertTrue(completeSet.waitForExistence(timeout: 3))
         let nextExercise = app.buttons["nextExerciseButton"]
         let dockFinish = app.buttons["dockFinishButton"]
-        var loggedSets = 0
-        for _ in 0 ..< 60 {
-            if completeSet.isHittable {
+        let setsPerExercise = [3, 4, 3, 3, 3, 3]
+        for (index, count) in setsPerExercise.enumerated() {
+            for set in 1 ... count {
+                let heading = "Set \(set) of \(count)"
+                let currentSet = app.staticTexts.matching(NSPredicate(
+                    format: "identifier == %@ AND label == %@", "workoutCurrentSet", heading
+                )).firstMatch
+                XCTAssertTrue(currentSet.waitForExistence(timeout: 8), "Exercise \(index + 1) should show \(heading)")
+                XCTAssertTrue(completeSet.waitForExistence(timeout: 5))
                 completeSet.tap()
-                loggedSets += 1
-                if loggedSets == 4 {
+                if index == 1, set == 1 {
                     try saveAuditScreenshot(named: "08-workout-in-progress")
                 }
-            } else if nextExercise.isHittable {
+            }
+            if index < setsPerExercise.count - 1 {
+                XCTAssertTrue(nextExercise.waitForExistence(timeout: 5))
                 nextExercise.tap()
-            } else if dockFinish.isHittable {
-                break
             }
         }
-        XCTAssertTrue(dockFinish.waitForExistence(timeout: 3))
-        XCTAssertEqual(loggedSets, 19)
+        XCTAssertTrue(dockFinish.waitForExistence(timeout: 5))
         dockFinish.tap()
 
         let completeAlertButton = app.alerts["Finish workout?"].buttons["Save workout"]
@@ -438,6 +441,9 @@ final class SoloLevelingUITests: XCTestCase {
 
         let returnButton = app.buttons["returnToTrainingButton"]
         XCTAssertTrue(returnButton.waitForExistence(timeout: 5))
+        let totalSets = setsPerExercise.reduce(0, +)
+        let savedSets = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(totalSets) sets logged")).firstMatch
+        XCTAssertTrue(savedSets.waitForExistence(timeout: 5))
         try saveAuditScreenshot(named: "09-gate-cleared")
         returnButton.tap()
 
@@ -570,6 +576,7 @@ final class SoloLevelingUITests: XCTestCase {
 
     @MainActor
     func testLaunchPerformance() {
+        preparePortrait()
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             let app = XCUIApplication()
             app.launchArguments = ["-ui-testing"]
@@ -683,6 +690,7 @@ final class SoloLevelingUITests: XCTestCase {
     /// Launches against a fresh in-memory store so tests never depend on (or mutate) real data.
     @MainActor
     private func launchApp(arguments: [String] = [], sessionID: UUID? = nil) -> XCUIApplication {
+        preparePortrait()
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"] + arguments
         if let sessionID {
@@ -698,6 +706,15 @@ final class SoloLevelingUITests: XCTestCase {
             return false
         }
         return app
+    }
+
+    @MainActor
+    private func preparePortrait() {
+        // The launch screenshots also run in landscape. These flows use the portrait layout.
+        let device = XCUIDevice.shared
+        if device.orientation != .portrait {
+            device.orientation = .portrait
+        }
     }
 
     /// Scrolls the main content until the element sits in the upper part of the screen,
