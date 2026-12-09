@@ -8,6 +8,9 @@ struct solo_levelingApp: App {
 
     var sharedModelContainer: ModelContainer = {
         do {
+            if UITestSession.isEnabled {
+                return try UITestSession.makeContainer()
+            }
             return try ShadowFitModelContainerFactory.make()
         } catch {
             fatalError("Could not create ModelContainer: \(error)")

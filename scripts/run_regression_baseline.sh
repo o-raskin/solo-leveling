@@ -7,32 +7,53 @@ UNIT_SUITE="${UNIT_SUITE:-solo-levelingTests}"
 UI_SUITE="${UI_SUITE:-solo-levelingUITests}"
 
 if [[ -z "${DESTINATION:-}" ]]; then
-  if xcrun simctl list devices available | grep -q "iPhone 17 Pro"; then
-    DESTINATION="platform=iOS Simulator,name=iPhone 17 Pro"
-  elif xcrun simctl list devices available | grep -q "iPhone 16 Pro"; then
-    DESTINATION="platform=iOS Simulator,name=iPhone 16 Pro"
-  else
-    DEVICE_NAME="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { name=$1; sub(/^[[:space:]]*/, "", name); sub(/[[:space:]]*$/, "", name); print name; exit }')"
-    if [[ -z "${DEVICE_NAME}" ]]; then
-      echo "No available iPhone simulator found. Set DESTINATION explicitly." >&2
-      exit 1
-    fi
-    DESTINATION="platform=iOS Simulator,name=${DEVICE_NAME}"
+  if ! simulators="$(xcrun simctl list devices available --json)"; then
+    echo "CoreSimulator is unavailable. Check the errors above." >&2
+    exit 1
   fi
+
+  device_id="$(python3 -c '
+import json
+import sys
+
+matches = []
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    if ".iOS-" not in runtime:
+        continue
+    version = tuple(map(int, runtime.split(".iOS-")[1].split("-")))
+    if version < (26, 2):
+        continue
+    for device in devices:
+        if device["isAvailable"] and device["name"].startswith("iPhone"):
+            priority = {"iPhone 17 Pro": 2, "iPhone 16 Pro": 1}.get(device["name"], 0)
+            matches.append((version, priority, device["udid"]))
+if matches:
+    print(max(matches)[2])
+' <<< "$simulators")"
+
+  if [[ -z "$device_id" ]]; then
+    echo "No available iPhone simulator running iOS 26.2 or later. Set DESTINATION explicitly." >&2
+    exit 1
+  fi
+  DESTINATION="platform=iOS Simulator,id=${device_id}"
 fi
 
-echo "Running unit regression suite on ${DESTINATION}"
-xcodebuild test \
-  -project "${PROJECT}" \
-  -scheme "${SCHEME}" \
-  -destination "${DESTINATION}" \
-  -only-testing:"${UNIT_SUITE}"
+arguments=(
+  test
+  -project "$PROJECT"
+  -scheme "$SCHEME"
+  -destination "$DESTINATION"
+  -enableCodeCoverage "${ENABLE_COVERAGE:-NO}"
+  "-only-testing:${UNIT_SUITE}"
+)
 
 if [[ "${RUN_UI_TESTS:-0}" == "1" ]]; then
-  echo "Running UI regression suite on ${DESTINATION}"
-  xcodebuild test \
-    -project "${PROJECT}" \
-    -scheme "${SCHEME}" \
-    -destination "${DESTINATION}" \
-    -only-testing:"${UI_SUITE}"
+  arguments+=("-only-testing:${UI_SUITE}" -parallel-testing-enabled NO)
 fi
+
+if [[ -n "${RESULT_BUNDLE_PATH:-}" ]]; then
+  arguments+=(-resultBundlePath "$RESULT_BUNDLE_PATH")
+fi
+
+echo "Running regression tests on ${DESTINATION}"
+xcodebuild "${arguments[@]}"

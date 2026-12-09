@@ -9,8 +9,8 @@ Use for independent UI review. This skill reviews and reports; it does not imple
 
 ## Review Focus
 
-- Match the dark Shadow Fit style: dark backgrounds, elevated surfaces, cyan/blue/purple accents, warning orange, compact cards, and 8-10 point radii.
-- Check reuse of `AppTheme`, `shadowFitCard`, `shadowFitBackground`, `PrimaryActionButton`, `PillView`, result cards, and existing button styles.
+- Match the dark Shadow Fit style: dark backgrounds, elevated surfaces, cyan/blue/purple accents, warning orange, compact system-window panels, HUD labels, and `AppTheme.Radius` corners (8 chip, 10 tile, 14 panel, 18 hero).
+- Check reuse of `AppTheme`, `hunterPanel`, `shadowFitBackground`, screen chrome helpers, `PrimaryActionButton`, `PillView`, `StatTile`, result cards, toasts, and `HunterPressStyle`.
 - Flag one-off visual systems, marketing-style layouts, oversized typography in operational screens, nested cards, inconsistent spacing, and inconsistent menu/sheet treatment.
 - Verify text fit, truncation, Dynamic Type resilience, compact iPhone layout, iPad layout, and keyboard dismissal for input sheets.
 - Review gesture and state behavior for swipe menus, sheets, confirmations, active menu ownership, and result screens.

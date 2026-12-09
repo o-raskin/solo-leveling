@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  unit-tests:
+  quality:
     runs-on: macos-15
     timeout-minutes: 30
 
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
 
       - name: Validate skills
         run: scripts/validate_skills.sh
@@ -30,5 +30,37 @@ jobs:
       - name: Run SwiftLint
         run: scripts/lint.sh
 
-      - name: Run unit regression suite
+  regression:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
+
+      - name: Run unit, integration, and UI tests
+        env:
+          RUN_UI_TESTS: "1"
+          ENABLE_COVERAGE: "YES"
+          RESULT_BUNDLE_PATH: ${{ runner.temp }}/SoloLeveling.xcresult
         run: scripts/run_regression_baseline.sh
+
+      - name: Export coverage
+        if: always()
+        run: |
+          result="$RUNNER_TEMP/SoloLeveling.xcresult"
+          if [[ -d "$result" ]]; then
+            xcrun xccov view --report --json "$result" > "$RUNNER_TEMP/solo-leveling-coverage.json"
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-leveling-regression
+          path: |
+            ${{ runner.temp }}/SoloLeveling.xcresult
+            ${{ runner.temp }}/solo-leveling-coverage.json

@@ -3,7 +3,7 @@ import Foundation
 #if canImport(ActivityKit)
 import ActivityKit
 
-struct RestTimerActivityAttributes: ActivityAttributes {
+nonisolated struct RestTimerActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var startedAt: Date
         var endsAt: Date

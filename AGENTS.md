@@ -17,15 +17,16 @@ This file is durable guidance for Codex agents working in this repository. Keep 
 
 Start with these files for production behavior:
 
-- `solo-leveling/ContentView.swift`: active SwiftUI UI and most screen flows, including dashboard, training, cardio logging, daily quests, rewards, history, rollback, export/import, and profile.
+- `solo-leveling/ContentView.swift`: app shell only: `RootTabView` (iOS 26 `Tab` API, resume-workout bottom accessory, toasts) and `WorkoutSessionContainer` (full-screen workout cover).
+- `solo-leveling/Features/<Area>/`: active screens. `Dashboard/`, `Training/` (program map, `TrainingDetailView` workout session + its logic, workout components, mastery, metric editor, completion report), `Cardio/`, `Quests/`, `History/` (timeline, rollback, strength corrections), `Profile/`, `Rewards/`, `Status/` (penalty and rest-day sheets), `Progression/` (rank ladder).
 - `solo-leveling/Item.swift`: active SwiftData model declarations.
-- `solo-leveling/AppCore/`: active app-wide infrastructure such as notifications, haptics, and SwiftData container creation.
-- `solo-leveling/Domain/`: active progression, scoring, ledger reconciliation, nutrition, and domain DTO logic.
+- `solo-leveling/AppCore/`: app-wide infrastructure: notifications, haptics (`HapticFeedback`, user toggle), `AppRouter` (tabs + active workout), `TrainingDraftStore` (drafts + session clock), SwiftData container creation.
+- `solo-leveling/Domain/`: progression, scoring, ledger reconciliation, `DailyQuestService` (quest cadence/completion), `HunterInsights` (streaks, weekly activity, derived stats), nutrition, and domain DTO logic.
 - `solo-leveling/Data/`: active seed-data and local persistence setup helpers.
-- `solo-leveling/DesignSystem/`: active shared theme and view modifiers.
-- `solo-leveling/solo_levelingApp.swift`: app entry point and app-level dependency wiring.
+- `solo-leveling/DesignSystem/`: `AppTheme` tokens/typography/backdrop, `HunterComponents` (panels, buttons, rings, chips, tiles, toasts, result cards), `RankVisuals` (hex rank emblem/chips), `NavigationChrome` (root/detail screen chrome).
+- `solo-leveling/solo_levelingApp.swift`: app entry point and app-level dependency wiring. The `-ui-testing` launch argument swaps in a fresh in-memory store and clears drafts.
 - `solo-levelingTests/*.swift`: split Swift Testing coverage for scoring, progression, export/import, reminders, rollback, cardio, quests, and persistence helpers.
-- `solo-levelingUITests/`: XCTest UI smoke tests, including export flow coverage.
+- `solo-levelingUITests/`: XCTest UI tests: tab smoke, export, rewards, inline exercise actions, a full workout through the set dock, quest completion, and a screenshot audit (`SHADOWFIT_SCREENSHOT_DIR`).
 
 Important project-file reality:
 
@@ -87,14 +88,15 @@ If CoreSimulator errors occur, report them separately from code failures. Do not
 - Use `shadowfit-parallel-orchestrator` when the user asks for subagents, delegation, or parallel work.
 - Explorers are read-only and should return findings, risks, file paths, and recommended tests.
 - Workers need one explicit write scope. If they need another scope, they must stop and hand back to the orchestrator.
-- Single-writer scopes include `ContentView.swift`, `Item.swift`, each individual test file, `project.pbxproj`, `solo_levelingApp.swift`, `AppCore/ShadowFitModelContainer.swift`, `AGENTS.md`, and `.agents/skills/**`.
+- Single-writer scopes include `ContentView.swift`, each `Features/<Area>/` folder, `DesignSystem/**`, `Item.swift`, each individual test file, `project.pbxproj`, `solo_levelingApp.swift`, `AppCore/ShadowFitModelContainer.swift`, `AGENTS.md`, and `.agents/skills/**`.
 - Treat `Domain/ProgressionService.swift` and `Domain/ProfileReconciliationService.swift` as one ledger scope.
 - One orchestrator owns final integration, `git diff --check`, skill validation, and selected regression tests.
 
 ## SwiftUI And Design Rules
 
-- Follow the existing dark "Shadow Fit" visual language: dark backgrounds, elevated surfaces, cyan/blue/purple gradients, warning orange accents, compact cards, and 8-10 point corner radii.
-- Reuse local components and modifiers in `ContentView.swift` such as `AppTheme`, `PrimaryActionButton`, `PillView`, result cards, and card/background modifiers.
+- Follow the "Hunter System" visual language: deep navy backdrop (`shadowFitBackground()`), system-window panels (`hunterPanel(tint:emphasis:)`, `.hero` adds HUD corner brackets), cyan/blue/purple mana accents, orange strength, gold rewards, uppercase expanded HUD labels (`Font.hudCaption`/`hudFootnote`), rounded monospaced metrics (`Font.metric`), and `AppTheme.Radius` (8 chip, 10 tile, 14 panel, 18 hero).
+- Reuse `DesignSystem/` components before adding new ones: `SectionHeader`, `SystemLabel`, `IconBadge`, `PillView`, `RewardChip`, `StatTile`, `InlineMetric`, `DetailRow`, `HunterProgressBar`, `ProgressRing`, `SegmentPips`, `PrimaryActionButton`, `SecondaryActionButton`, `CircleIconButton`, `RankEmblem`/`RankChip`, result cards, and `SystemToastCenter` toasts for non-blocking feedback.
+- Root tabs use `hunterRootScreen(title:subtitle:)` (native large titles); pushed/modal screens use `hunterDetailScreen(title:)`. Keep screen titles stable: UI tests look them up.
 - Do not introduce a separate visual system for one feature.
 - Avoid nested cards unless the existing pattern already does it for that component.
 - Keep operational screens dense and usable; avoid landing-page or marketing-style layouts.
@@ -117,7 +119,7 @@ If CoreSimulator errors occur, report them separately from code failures. Do not
 
 - Add or update focused files under `solo-levelingTests/` for scoring, progression, canonicalization, seed logic, reminders, export/import, rollback, reconciliation, and cardio changes.
 - Run `scripts/run_regression_baseline.sh` after logic changes. Set `RUN_UI_TESTS=1` when the change affects navigation, file import/export UI, or critical interaction flows.
-- Use UI tests only when changing user-visible navigation, file exporter/importer behavior, or flows that unit tests cannot cover.
+- Use UI tests only when changing user-visible navigation, file exporter/importer behavior, or flows that unit tests cannot cover. UI tests launch with `-ui-testing` (in-memory store) and must not depend on prior simulator data; reach offscreen controls with the `scrollIntoView` helper.
 - For pure UI styling changes, run at least a build or focused test when feasible.
 - After any logic change, run the focused unit test command before final response.
 - If tests cannot run because of environment problems, include the exact command and the blocker in the final response.

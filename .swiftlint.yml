@@ -3,6 +3,7 @@ included:
   - solo-leveling/Data
   - solo-leveling/DesignSystem
   - solo-leveling/Domain
+  - solo-leveling/Features
   - solo-leveling/ContentView.swift
   - solo-leveling/Item.swift
   - solo-leveling/solo_levelingApp.swift

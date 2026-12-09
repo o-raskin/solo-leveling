@@ -2,63 +2,65 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-struct RestTimerLiveActivityExtension: Widget {
-    private let liveBackground = Color(red: 0.02, green: 0.025, blue: 0.06)
-    private let liveSurface = Color(red: 0.09, green: 0.10, blue: 0.19)
-    private let liveAccent = Color(red: 0.25, green: 0.92, blue: 1.00)
+private enum LiveTheme {
+    static let background = Color(red: 0.039, green: 0.059, blue: 0.094)
+    static let accent = Color(red: 0.67, green: 0.85, blue: 1.00)
+    static let textSecondary = Color(red: 0.74, green: 0.79, blue: 0.87)
+}
 
+struct RestTimerLiveActivityExtension: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerActivityAttributes.self) { context in
             RestTimerLiveActivityLockScreenView(context: context)
-                .activityBackgroundTint(liveBackground)
-                .activitySystemActionForegroundColor(.cyan)
+                .activityBackgroundTint(LiveTheme.background)
+                .activitySystemActionForegroundColor(LiveTheme.accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    restStatus(context: context)
+                    Label("Rest", systemImage: "timer")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(LiveTheme.accent)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
                     countdownText(context: context)
-                        .font(.title3.monospacedDigit().weight(.black))
+                        .font(.title2.monospacedDigit().weight(.heavy))
+                        .foregroundStyle(.white)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.attributes.exerciseName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.82)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(context.attributes.exerciseName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(LiveTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                        RestTimerProgress(context: context)
+                    }
                 }
             } compactLeading: {
-                countdownText(context: context)
-                    .font(.caption2.monospacedDigit().weight(.black))
-                    .foregroundStyle(liveAccent)
+                Image(systemName: "timer")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(LiveTheme.accent)
+                    .accessibilityHidden(true)
             } compactTrailing: {
-                Text("S\(context.attributes.completedSetNumber)")
-                    .font(.caption2.monospacedDigit().weight(.black))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            } minimal: {
                 countdownText(context: context)
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundStyle(liveAccent)
+                    .font(.caption.monospacedDigit().weight(.heavy))
+                    .foregroundStyle(LiveTheme.accent)
+                    .frame(maxWidth: 44)
+            } minimal: {
+                ProgressView(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    Image(systemName: "timer")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(LiveTheme.accent)
+                }
+                .progressViewStyle(.circular)
+                .tint(LiveTheme.accent)
+                .accessibilityLabel("Workout rest timer")
             }
-            .keylineTint(liveAccent)
-        }
-    }
-
-    private func restStatus(context: ActivityViewContext<RestTimerActivityAttributes>) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("SYSTEM")
-                .font(.caption2.weight(.black))
-                .foregroundStyle(liveAccent)
-            Text("Rest S\(context.attributes.completedSetNumber)")
-                .font(.caption2.monospacedDigit().weight(.bold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.82)
+            .keylineTint(LiveTheme.accent)
         }
     }
 
@@ -68,65 +70,61 @@ struct RestTimerLiveActivityExtension: Widget {
             .lineLimit(1)
             .minimumScaleFactor(0.68)
     }
+
+}
+
+private struct RestTimerProgress: View {
+    let context: ActivityViewContext<RestTimerActivityAttributes>
+
+    var body: some View {
+        ProgressView(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true) {
+            EmptyView()
+        } currentValueLabel: {
+            EmptyView()
+        }
+        .progressViewStyle(.linear)
+        .tint(LiveTheme.accent)
+        .accessibilityHidden(true)
+    }
 }
 
 private struct RestTimerLiveActivityLockScreenView: View {
     let context: ActivityViewContext<RestTimerActivityAttributes>
-    private let liveBackground = Color(red: 0.02, green: 0.025, blue: 0.06)
-    private let liveSurface = Color(red: 0.09, green: 0.10, blue: 0.19)
-    private let liveAccent = Color(red: 0.25, green: 0.92, blue: 1.00)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .font(.title2.weight(.black))
-                    .foregroundStyle(liveBackground)
-                    .frame(width: 48, height: 48)
-                    .background(liveAccent)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: liveAccent.opacity(0.45), radius: 16, y: 6)
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let layout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("[System] Rest Gate")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(liveAccent)
-                    Text(context.attributes.exerciseName)
-                        .font(.headline.weight(.black))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.82)
-                    Text("Set \(context.attributes.completedSetNumber) complete")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 0)
-
+        VStack(alignment: .leading, spacing: 8) {
+            layout {
+                Label("Rest timer", systemImage: "timer")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(LiveTheme.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true)
-                    .font(.title2.monospacedDigit().weight(.black))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
-                    .multilineTextAlignment(.trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(stacks ? .leading : .trailing)
+                    .frame(width: stacks ? nil : 94, alignment: stacks ? .leading : .trailing)
             }
-
-            Capsule()
-                .fill(
-                    LinearGradient(
-                        colors: [liveAccent.opacity(0.85), Color(red: 0.55, green: 0.30, blue: 1.00).opacity(0.70)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(height: 3)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(context.attributes.exerciseName)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                Text("Set \(context.attributes.completedSetNumber) complete")
+                    .font(.footnote)
+                    .foregroundStyle(LiveTheme.textSecondary)
+            }
+            RestTimerProgress(context: context)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(liveSurface.opacity(0.95))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(liveAccent.opacity(0.38), lineWidth: 1)
-        )
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

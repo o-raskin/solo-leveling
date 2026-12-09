@@ -1,21 +1,40 @@
 import Foundation
 import UserNotifications
 
+@MainActor
+protocol NotificationScheduling {
+    func authorizationStatus() async -> UNAuthorizationStatus
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    func add(_ request: UNNotificationRequest) async throws
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: NotificationScheduling {
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await notificationSettings().authorizationStatus
+    }
+}
+
 enum RestTimerNotificationService {
     private static let identifier = "shadowfit.rest-timer.finished"
 
-    static func requestAuthorizationIfNeeded() async {
-        let center = UNUserNotificationCenter.current()
-        let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .notDetermined else { return }
+    static func requestAuthorizationIfNeeded(center: any NotificationScheduling = UNUserNotificationCenter.current()) async {
+        guard await center.authorizationStatus() == .notDetermined else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
 
-    static func scheduleRestFinishedNotification(after seconds: TimeInterval, exerciseName: String) async {
-        let center = UNUserNotificationCenter.current()
-        await requestAuthorizationIfNeeded()
-        let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+    static func scheduleRestFinishedNotification(
+        after seconds: TimeInterval, exerciseName: String,
+        center: any NotificationScheduling = UNUserNotificationCenter.current()
+    ) async {
+        switch await center.authorizationStatus() {
+        case .authorized, .provisional, .ephemeral:
+            break
+        default:
+            return
+        }
+        guard !Task.isCancelled else { return }
 
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
 
@@ -35,8 +54,7 @@ enum RestTimerNotificationService {
         }
     }
 
-    static func cancelRestFinishedNotification() {
-        let center = UNUserNotificationCenter.current()
+    static func cancelRestFinishedNotification(center: any NotificationScheduling = UNUserNotificationCenter.current()) {
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
@@ -59,9 +77,8 @@ enum DailyReminderNotificationService {
         return components
     }
 
-    static func authorizationState() async -> DailyReminderAuthorizationState {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        switch settings.authorizationStatus {
+    static func authorizationState(center: any NotificationScheduling = UNUserNotificationCenter.current()) async -> DailyReminderAuthorizationState {
+        switch await center.authorizationStatus() {
         case .authorized, .provisional, .ephemeral:
             return .authorized
         case .denied:
@@ -71,17 +88,22 @@ enum DailyReminderNotificationService {
         }
     }
 
-    static func sync(enabled: Bool, hour: Int = 23, minute: Int = 0) async -> DailyReminderAuthorizationState {
+    static func sync(
+        enabled: Bool, hour: Int = 23, minute: Int = 0,
+        center: any NotificationScheduling = UNUserNotificationCenter.current()
+    ) async -> DailyReminderAuthorizationState {
         if enabled {
-            return await schedule(hour: hour, minute: minute)
+            return await schedule(hour: hour, minute: minute, center: center)
         }
-        cancel()
-        return await authorizationState()
+        cancel(center: center)
+        return await authorizationState(center: center)
     }
 
-    static func schedule(hour: Int = 23, minute: Int = 0) async -> DailyReminderAuthorizationState {
-        let center = UNUserNotificationCenter.current()
-        let state = await requestAuthorizationIfNeeded()
+    static func schedule(
+        hour: Int = 23, minute: Int = 0,
+        center: any NotificationScheduling = UNUserNotificationCenter.current()
+    ) async -> DailyReminderAuthorizationState {
+        let state = await requestAuthorizationIfNeeded(center: center)
         guard state == .authorized else {
             center.removePendingNotificationRequests(withIdentifiers: [identifier])
             return state
@@ -91,7 +113,7 @@ enum DailyReminderNotificationService {
 
         let content = UNMutableNotificationContent()
         content.title = "Daily check-in"
-        content.body = "Log quests, training, nutrition, and recovery before the day ends."
+        content.body = "Log workouts, quests, or a rest day before the day ends."
         content.sound = .default
 
         let trigger = UNCalendarNotificationTrigger(
@@ -110,16 +132,13 @@ enum DailyReminderNotificationService {
         return state
     }
 
-    static func cancel() {
-        let center = UNUserNotificationCenter.current()
+    static func cancel(center: any NotificationScheduling = UNUserNotificationCenter.current()) {
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 
-    private static func requestAuthorizationIfNeeded() async -> DailyReminderAuthorizationState {
-        let center = UNUserNotificationCenter.current()
-        let settings = await center.notificationSettings()
-        switch settings.authorizationStatus {
+    private static func requestAuthorizationIfNeeded(center: any NotificationScheduling) async -> DailyReminderAuthorizationState {
+        switch await center.authorizationStatus() {
         case .authorized, .provisional, .ephemeral:
             return .authorized
         case .denied:

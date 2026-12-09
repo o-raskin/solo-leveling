@@ -156,7 +156,8 @@ enum ProfileReconciliationService {
 
     static func recalculateLedger(
         modelContext: ModelContext,
-        recordsAuditEvent: Bool = true
+        recordsAuditEvent: Bool = true,
+        afterReplay: ((RecalculationSummary) -> Void)? = nil
     ) throws -> RecalculationSummary {
         do {
             let profiles = try modelContext.fetch(FetchDescriptor<UserProfile>())
@@ -252,6 +253,7 @@ enum ProfileReconciliationService {
                     tokenDelta: summary.tokenDelta
                 ))
             }
+            afterReplay?(summary)
             try modelContext.save()
             return summary
         } catch {

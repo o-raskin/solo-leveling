@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-struct RestTimerActivityAttributes: ActivityAttributes {
+nonisolated struct RestTimerActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var startedAt: Date
         var endsAt: Date

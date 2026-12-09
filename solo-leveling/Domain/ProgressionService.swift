@@ -321,13 +321,18 @@ enum ProgressionService {
         profile.rankCode = rankCode(for: profile.level)
     }
 
-    static func applyPenalty(to profile: UserProfile, type: String) -> Int {
+    /// XP delta (negative) a penalty report would apply at the given level and current debt.
+    static func penaltyXP(level: Int, penaltyDebt: Int, type: String) -> Int {
         let isCardioPenalty = type == "missedCardioTraining"
         let basePenalty = isCardioPenalty ? 40 : 60
         let percentage = isCardioPenalty ? 0.10 : 0.15
-        let scaledPenalty = Int((Double(xpNeeded(for: profile.level)) * percentage).rounded())
-        let streakMultiplier = penaltySeriesMultiplier(forDebt: profile.penaltyDebt)
-        let penalty = -Int((Double(max(basePenalty, scaledPenalty)) * streakMultiplier).rounded())
+        let scaledPenalty = Int((Double(xpNeeded(for: level)) * percentage).rounded())
+        let streakMultiplier = penaltySeriesMultiplier(forDebt: penaltyDebt)
+        return -Int((Double(max(basePenalty, scaledPenalty)) * streakMultiplier).rounded())
+    }
+
+    static func applyPenalty(to profile: UserProfile, type: String) -> Int {
+        let penalty = penaltyXP(level: profile.level, penaltyDebt: profile.penaltyDebt, type: type)
         profile.penaltyDebt = min(profile.penaltyDebt + 1, 5)
         profile.disciplineModifier = max(0.60, profile.disciplineModifier - 0.15)
         addXP(to: profile, xp: penalty)

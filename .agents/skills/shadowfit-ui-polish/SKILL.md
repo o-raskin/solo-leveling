@@ -9,8 +9,8 @@ Use for visual and interaction changes.
 
 ## Visual Language
 
-- Keep the dark Shadow Fit style: dark backgrounds, elevated surfaces, cyan/blue/purple glow accents, warning orange, compact cards, and 8-10 point radii.
-- Reuse `AppTheme`, `shadowFitCard`, `shadowFitBackground`, `PrimaryActionButton`, `PillView`, result cards, and existing button styles.
+- Keep the dark Shadow Fit style: dark backgrounds, elevated surfaces, cyan/blue/purple glow accents, warning orange, compact system-window panels, HUD labels, and `AppTheme.Radius` corners (8 chip, 10 tile, 14 panel, 18 hero).
+- Reuse `AppTheme`, `hunterPanel`, `shadowFitBackground`, `hunterRootScreen`/`hunterDetailScreen`, `PrimaryActionButton`, `PillView`, `StatTile`, result cards, toasts, and `HunterPressStyle` from `DesignSystem/`.
 - Do not introduce a separate design system for one feature.
 - Keep screens operational and dense; avoid marketing-page layouts.
 
@@ -32,6 +32,6 @@ Use for visual and interaction changes.
 
 ## Parallel Use
 
-- `ContentView.swift` is single-writer unless a view has already been extracted into an active file.
+- Screens live in `Features/<Area>/`; each area folder and `DesignSystem/**` is single-writer.
 - Explorers may audit layout, accessibility, keyboard, and gesture risks read-only.
 - UI workers must coordinate accessibility identifiers with UI-test owners.
