@@ -44,11 +44,34 @@ arguments=(
   -scheme "$SCHEME"
   -destination "$DESTINATION"
   -enableCodeCoverage "${ENABLE_COVERAGE:-NO}"
-  "-only-testing:${UNIT_SUITE}"
 )
 
 if [[ "${RUN_UI_TESTS:-0}" == "1" ]]; then
-  arguments+=("-only-testing:${UI_SUITE}" -parallel-testing-enabled NO)
+  export_test="${UI_SUITE}/SoloLevelingUITests/testExportProgressPresentsFileExporter"
+  import_test="${UI_SUITE}/SoloLevelingUITests/testImportOpensFilePickerAndCanBeCancelled"
+  arguments+=(-parallel-testing-enabled NO)
+  case "${UI_TEST_SCOPE:-all}" in
+    all)
+      arguments+=("-only-testing:${UNIT_SUITE}" "-only-testing:${UI_SUITE}")
+      ;;
+    app)
+      arguments+=(
+        "-only-testing:${UNIT_SUITE}"
+        "-only-testing:${UI_SUITE}"
+        "-skip-testing:${export_test}"
+        "-skip-testing:${import_test}"
+      )
+      ;;
+    file-picker)
+      arguments+=("-only-testing:${export_test}" "-only-testing:${import_test}")
+      ;;
+    *)
+      echo "UI_TEST_SCOPE must be all, app, or file-picker." >&2
+      exit 2
+      ;;
+  esac
+else
+  arguments+=("-only-testing:${UNIT_SUITE}")
 fi
 
 if [[ -n "${RESULT_BUNDLE_PATH:-}" ]]; then

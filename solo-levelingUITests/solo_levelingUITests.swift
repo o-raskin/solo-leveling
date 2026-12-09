@@ -42,6 +42,7 @@ final class SoloLevelingUITests: XCTestCase {
 
     @MainActor
     func testExportProgressPresentsFileExporter() {
+        launchFiles()
         let app = launchApp()
 
         app.buttons["Profile"].tap()
@@ -54,7 +55,11 @@ final class SoloLevelingUITests: XCTestCase {
         exportButton.tap()
 
         let saveButton = app.buttons["Save"]
-        XCTAssertTrue(saveButton.waitForExistence(timeout: 15), "The system file exporter should show its Save action")
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 20), "The system file exporter should show its Save action")
+        let cancel = app.buttons["Cancel"]
+        if cancel.isHittable {
+            cancel.tap()
+        }
     }
 
     @MainActor
@@ -632,6 +637,7 @@ final class SoloLevelingUITests: XCTestCase {
 
     @MainActor
     func testImportOpensFilePickerAndCanBeCancelled() {
+        launchFiles()
         let app = launchApp()
         XCTAssertTrue(openSettings(in: app))
         let importButton = app.buttons["importProgressButton"]
@@ -639,9 +645,14 @@ final class SoloLevelingUITests: XCTestCase {
         scrollIntoView(importButton, in: app)
         importButton.tap()
         let cancel = app.buttons["Cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancel.waitForExistence(timeout: 20), "The system file importer should show its Cancel action")
         cancel.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func launchFiles() {
+        XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp").launch()
     }
 
     @MainActor

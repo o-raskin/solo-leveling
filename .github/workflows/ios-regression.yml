@@ -33,6 +33,10 @@ jobs:
   regression:
     runs-on: macos-15
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [app, file-picker]
 
     steps:
       - name: Checkout
@@ -41,9 +45,10 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.2.app
 
-      - name: Run unit, integration, and UI tests
+      - name: Run ${{ matrix.scope }} regression tests
         env:
           RUN_UI_TESTS: "1"
+          UI_TEST_SCOPE: ${{ matrix.scope }}
           ENABLE_COVERAGE: "YES"
           RESULT_BUNDLE_PATH: ${{ runner.temp }}/SoloLeveling.xcresult
         run: scripts/run_regression_baseline.sh
@@ -60,7 +65,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: solo-leveling-regression
+          name: solo-leveling-regression-${{ matrix.scope }}
           path: |
             ${{ runner.temp }}/SoloLeveling.xcresult
             ${{ runner.temp }}/solo-leveling-coverage.json

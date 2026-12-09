@@ -7,7 +7,7 @@ RUN_UI_TESTS=1 ENABLE_COVERAGE=YES RESULT_BUNDLE_PATH=/tmp/solo-leveling.xcresul
   scripts/run_regression_baseline.sh
 ```
 
-Use a new result path for each run. Set `DESTINATION` explicitly to test a different simulator, such as an iPad. CI runs both suites and uploads the result bundle and coverage report. A failed test fails the workflow.
+Use a new result path for each run. Set `DESTINATION` explicitly to test a different simulator, such as an iPad. CI runs the two system Files picker tests on a separate simulator. Each job uploads its result bundle and coverage report. A failed test fails the workflow.
 
 | Test layer | What it verifies |
 | --- | --- |
