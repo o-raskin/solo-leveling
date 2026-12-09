@@ -1,7 +1,7 @@
 import Foundation
+@testable import solo_leveling
 import SwiftData
 import Testing
-@testable import solo_leveling
 
 struct DailyQuestServiceTests {
     @MainActor
@@ -66,7 +66,7 @@ struct DailyQuestServiceTests {
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now
         let completions = [
             DailyQuestCompletion(dailyQuest: quest, completedAt: yesterday, xpEarned: 15, tokenEarned: 0),
-            DailyQuestCompletion(dailyQuest: quest, completedAt: now, xpEarned: 15, tokenEarned: 0, isReverted: true)
+            DailyQuestCompletion(dailyQuest: quest, completedAt: now, xpEarned: 15, tokenEarned: 0, isReverted: true),
         ]
 
         #expect(!DailyQuestService.isCompletedForCadence(quest, completions: completions, now: now))
@@ -76,12 +76,12 @@ struct DailyQuestServiceTests {
         let quest = DailyQuest(title: "Keep 1-2 rest days", description: "Weekly", category: "recovery", cadence: "weekly", xpReward: 25, tokenReward: 1)
         let calendar = ProgressionService.mondayFirstCalendar()
         let week = try #require(calendar.dateInterval(of: .weekOfYear, for: .now))
-        let monday = week.start.addingTimeInterval(3_600)
-        let sunday = week.end.addingTimeInterval(-3_600)
+        let monday = week.start.addingTimeInterval(3600)
+        let sunday = week.end.addingTimeInterval(-3600)
         let completions = [DailyQuestCompletion(dailyQuest: quest, completedAt: monday, xpEarned: 25, tokenEarned: 1)]
 
         #expect(DailyQuestService.isCompletedForCadence(quest, completions: completions, now: sunday))
-        #expect(!DailyQuestService.isCompletedForCadence(quest, completions: completions, now: week.end.addingTimeInterval(3_600)))
+        #expect(!DailyQuestService.isCompletedForCadence(quest, completions: completions, now: week.end.addingTimeInterval(3600)))
     }
 
     @Test func resetTimesPointToNextDayAndNextWeek() throws {
@@ -89,7 +89,7 @@ struct DailyQuestServiceTests {
         let now = Date.now
         let dailyReset = DailyQuestService.nextDailyReset(after: now, calendar: calendar)
         #expect(dailyReset > now)
-        #expect(calendar.isDate(dailyReset, inSameDayAs: try #require(calendar.date(byAdding: .day, value: 1, to: now))))
+        #expect(try calendar.isDate(dailyReset, inSameDayAs: #require(calendar.date(byAdding: .day, value: 1, to: now))))
         #expect(calendar.component(.hour, from: dailyReset) == 0)
 
         let weeklyReset = DailyQuestService.nextWeeklyReset(after: now)

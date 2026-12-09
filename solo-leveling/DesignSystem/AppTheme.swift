@@ -69,12 +69,12 @@ enum AppTheme {
     /// Tint associated with a hunter or mastery rank code.
     static func rankTint(_ rankCode: String) -> Color {
         switch rankCode {
-        case "S": return rankGold
-        case "A": return warning
-        case "B": return Color(red: 1.0, green: 0.42, blue: 0.26)
-        case "C": return purple
-        case "D": return blue
-        default: return cyan
+        case "S": rankGold
+        case "A": warning
+        case "B": Color(red: 1.0, green: 0.42, blue: 0.26)
+        case "C": purple
+        case "D": blue
+        default: cyan
         }
     }
 }
@@ -130,5 +130,7 @@ struct HunterBackdrop: View {
 }
 
 extension View {
-    func shadowFitBackground() -> some View { modifier(AppBackground()) }
+    func shadowFitBackground() -> some View {
+        modifier(AppBackground())
+    }
 }

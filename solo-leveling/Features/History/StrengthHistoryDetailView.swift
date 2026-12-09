@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct StrengthHistoryDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -188,7 +188,7 @@ private enum StrengthCorrectionField: Hashable {
     case duration(UUID)
 }
 
-fileprivate struct StrengthTrainingCorrectionView: View {
+private struct StrengthTrainingCorrectionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var drafts: [StrengthSetEditDraft]
@@ -197,7 +197,9 @@ fileprivate struct StrengthTrainingCorrectionView: View {
     @State private var showDiscardConfirmation = false
     @State private var saveError: String?
 
-    private var hasChanges: Bool { drafts.contains(where: \.hasChanges) }
+    private var hasChanges: Bool {
+        drafts.contains(where: \.hasChanges)
+    }
 
     private var fieldLayout: AnyLayout {
         dynamicTypeSize > .large
@@ -261,7 +263,7 @@ fileprivate struct StrengthTrainingCorrectionView: View {
                 }
             }
             .alert("Discard changes?", isPresented: $showDiscardConfirmation) {
-                Button("Keep Editing", role: .cancel) { }
+                Button("Keep Editing", role: .cancel) {}
                 Button("Discard", role: .destructive) { dismiss() }
             }
             .alert("Correction could not be saved", isPresented: saveErrorPresented) {
@@ -277,7 +279,11 @@ fileprivate struct StrengthTrainingCorrectionView: View {
     private var saveErrorPresented: Binding<Bool> {
         Binding(
             get: { saveError != nil },
-            set: { if !$0 { saveError = nil } }
+            set: {
+                if !$0 {
+                    saveError = nil
+                }
+            }
         )
     }
 

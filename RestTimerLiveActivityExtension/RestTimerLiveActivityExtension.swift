@@ -49,7 +49,7 @@ struct RestTimerLiveActivityExtension: Widget {
                     .foregroundStyle(LiveTheme.accent)
                     .frame(maxWidth: 44)
             } minimal: {
-                ProgressView(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true) {
+                ProgressView(timerInterval: context.state.startedAt ... context.state.endsAt, countsDown: true) {
                     EmptyView()
                 } currentValueLabel: {
                     Image(systemName: "timer")
@@ -65,19 +65,18 @@ struct RestTimerLiveActivityExtension: Widget {
     }
 
     private func countdownText(context: ActivityViewContext<RestTimerActivityAttributes>) -> some View {
-        Text(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true)
+        Text(timerInterval: context.state.startedAt ... context.state.endsAt, countsDown: true)
             .multilineTextAlignment(.trailing)
             .lineLimit(1)
             .minimumScaleFactor(0.68)
     }
-
 }
 
 private struct RestTimerProgress: View {
     let context: ActivityViewContext<RestTimerActivityAttributes>
 
     var body: some View {
-        ProgressView(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true) {
+        ProgressView(timerInterval: context.state.startedAt ... context.state.endsAt, countsDown: true) {
             EmptyView()
         } currentValueLabel: {
             EmptyView()
@@ -104,7 +103,7 @@ private struct RestTimerLiveActivityLockScreenView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(LiveTheme.accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(timerInterval: context.state.startedAt...context.state.endsAt, countsDown: true)
+                Text(timerInterval: context.state.startedAt ... context.state.endsAt, countsDown: true)
                     .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
                     .lineLimit(1)

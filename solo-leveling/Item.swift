@@ -214,7 +214,7 @@ final class CardioProtocol {
     init(id: UUID = UUID(), title: String, description: String, targetSessionsPerWeek: Int = 2, maxRecommendedSessionsPerWeek: Int = 3, baseXP: Int = 50, tokenReward: Int = 1, isMandatory: Bool = true, isActive: Bool = true) {
         self.id = id
         self.title = title
-        self.cardioDescription = description
+        cardioDescription = description
         self.targetSessionsPerWeek = targetSessionsPerWeek
         self.maxRecommendedSessionsPerWeek = maxRecommendedSessionsPerWeek
         self.baseXP = baseXP
@@ -321,7 +321,7 @@ final class DailyQuest {
     init(id: UUID = UUID(), title: String, description: String, category: String, cadence: String = "daily", targetValue: Double? = nil, targetUnit: String? = nil, xpReward: Int, tokenReward: Int, isOptional: Bool = true, isActive: Bool = true) {
         self.id = id
         self.title = title
-        self.questDescription = description
+        questDescription = description
         self.category = category
         self.cadence = cadence
         self.targetValue = targetValue
@@ -431,7 +431,7 @@ final class Reward {
     init(id: UUID = UUID(), title: String, description: String, costTokens: Int, category: String, isActive: Bool = true, createdAt: Date = .now) {
         self.id = id
         self.title = title
-        self.rewardDescription = description
+        rewardDescription = description
         self.costTokens = costTokens
         self.category = category
         self.isActive = isActive

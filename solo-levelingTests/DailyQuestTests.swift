@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct DailyQuestTests {
     @Test func dailyQuestCategoriesMergeNutritionAndRecoveryTypes() {
@@ -45,7 +45,7 @@ struct DailyQuestTests {
                 wasPerfectCompletion: false
             )
         }
-        let cardioSessions = (0..<4).map { offset in
+        let cardioSessions = (0 ..< 4).map { offset in
             CardioSession(
                 completedAt: now.addingTimeInterval(Double(offset)),
                 cardioType: "running",
@@ -91,7 +91,7 @@ struct DailyQuestTests {
             wasPerfectCompletion: false,
             isReverted: true
         )
-        let cardioSessions = (0..<2).map { offset in
+        let cardioSessions = (0 ..< 2).map { offset in
             CardioSession(
                 completedAt: now.addingTimeInterval(Double(offset)),
                 cardioType: "running",

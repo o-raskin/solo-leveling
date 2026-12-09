@@ -12,7 +12,7 @@ struct StrengthSetEditDraft: Identifiable {
     var durationText: String
 
     init(log: ExerciseSetLog) {
-        self.id = log.id
+        id = log.id
         self.log = log
         let weight = log.actualWeightValue.map { String($0) } ?? log.actualWeightText ?? ""
         let reps = log.actualReps.map(String.init) ?? ""
@@ -25,14 +25,33 @@ struct StrengthSetEditDraft: Identifiable {
         durationText = duration
     }
 
-    var weightChanged: Bool { trimmed(weightText) != trimmed(originalWeight) }
-    var repsChanged: Bool { trimmed(repsText) != trimmed(originalReps) }
-    var durationChanged: Bool { trimmed(durationText) != trimmed(originalDuration) }
-    var hasChanges: Bool { weightChanged || repsChanged || durationChanged }
+    var weightChanged: Bool {
+        trimmed(weightText) != trimmed(originalWeight)
+    }
 
-    var weight: Double? { WorkoutMetricInput.weight(weightText) }
-    var reps: Int? { WorkoutMetricInput.count(repsText) }
-    var duration: Int? { WorkoutMetricInput.count(durationText) }
+    var repsChanged: Bool {
+        trimmed(repsText) != trimmed(originalReps)
+    }
+
+    var durationChanged: Bool {
+        trimmed(durationText) != trimmed(originalDuration)
+    }
+
+    var hasChanges: Bool {
+        weightChanged || repsChanged || durationChanged
+    }
+
+    var weight: Double? {
+        WorkoutMetricInput.weight(weightText)
+    }
+
+    var reps: Int? {
+        WorkoutMetricInput.count(repsText)
+    }
+
+    var duration: Int? {
+        WorkoutMetricInput.count(durationText)
+    }
 
     var weightError: String? {
         guard weightChanged, !trimmed(weightText).isEmpty else { return nil }
@@ -49,7 +68,9 @@ struct StrengthSetEditDraft: Identifiable {
         return duration == nil ? "Enter a positive whole number of seconds." : nil
     }
 
-    var isValid: Bool { weightError == nil && repsError == nil && durationError == nil }
+    var isValid: Bool {
+        weightError == nil && repsError == nil && durationError == nil
+    }
 
     private func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -100,8 +121,12 @@ struct StrengthHistoryCorrectionService {
                 draft.log.actualWeightValue = draft.weight
                 draft.log.actualWeightText = draft.weight.map { ProgressionService.formatWeight($0) }
             }
-            if draft.repsChanged { draft.log.actualReps = draft.reps }
-            if draft.durationChanged { draft.log.actualDurationSeconds = draft.duration }
+            if draft.repsChanged {
+                draft.log.actualReps = draft.reps
+            }
+            if draft.durationChanged {
+                draft.log.actualDurationSeconds = draft.duration
+            }
         }
 
         completion.notes = [completion.notes, "Corrected \(now.formatted(date: .abbreviated, time: .shortened))"]

@@ -4,9 +4,9 @@ import SwiftData
 enum UITestSession {
     static var isEnabled: Bool {
         #if DEBUG
-        ProcessInfo.processInfo.arguments.contains("-ui-testing")
+            ProcessInfo.processInfo.arguments.contains("-ui-testing")
         #else
-        false
+            false
         #endif
     }
 

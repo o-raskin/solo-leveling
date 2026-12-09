@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct RewardTests {
     @Test func rewardRedemptionSubtractsTokens() {
@@ -19,7 +19,7 @@ struct RewardTests {
         let logs = [
             ActivityLog(date: olderDate, type: ActivityLogType.trainingCompleted.rawValue, title: "Training 1", tokenDelta: 1, createdAt: olderDate),
             ActivityLog(date: newerDate, type: ActivityLogType.rewardRedeemed.rawValue, title: "Coffee", tokenDelta: -3, createdAt: newerDate),
-            ActivityLog(date: newerDate.addingTimeInterval(60), type: ActivityLogType.restDay.rawValue, title: "Rest Day", tokenDelta: 0)
+            ActivityLog(date: newerDate.addingTimeInterval(60), type: ActivityLogType.restDay.rawValue, title: "Rest Day", tokenDelta: 0),
         ]
 
         let entries = RewardTokenLedgerService.entries(from: logs)
@@ -48,7 +48,7 @@ struct RewardTests {
                 sourceType: ActivitySourceType.reward.rawValue,
                 tokenDelta: 3,
                 createdAt: rollbackDate
-            )
+            ),
         ]
 
         let entries = RewardTokenLedgerService.entries(from: logs)

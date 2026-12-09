@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct DailyQuestsView: View {
     private enum Period: String, CaseIterable {
@@ -19,7 +19,9 @@ struct DailyQuestsView: View {
         let category: String
         let quests: [DailyQuest]
 
-        var id: String { category }
+        var id: String {
+            category
+        }
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -34,7 +36,10 @@ struct DailyQuestsView: View {
 
     private let router = AppRouter.shared
     private let periodPickerScrollID = "questPeriodPicker"
-    private var period: Period { router.questBoardShowsWeekly ? .week : .today }
+    private var period: Period {
+        router.questBoardShowsWeekly ? .week : .today
+    }
+
     private var periodSelection: Binding<Period> {
         Binding(get: { period }, set: { router.questBoardShowsWeekly = $0 == .week })
     }
@@ -89,7 +94,9 @@ struct DailyQuestsView: View {
                 date = .now
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { date = .now }
+                if phase == .active {
+                    date = .now
+                }
             }
             .sheet(item: $selectedQuest) { quest in
                 QuestDetailsView(
@@ -97,7 +104,9 @@ struct DailyQuestsView: View {
                     category: categoryTitle(ProgressionService.canonicalQuestCategory(quest.category)),
                     isCompleted: isCompleted(quest)
                 ) {
-                    if complete(quest) { selectedQuest = nil }
+                    if complete(quest) {
+                        selectedQuest = nil
+                    }
                 }
             }
         }
@@ -162,17 +171,31 @@ struct DailyQuestsView: View {
     }
 
     private func completedSection(_ quests: [DailyQuest]) -> some View {
-        DisclosureGroup(isExpanded: $showCompleted) {
-            questRows(quests, isCompleted: true)
-        } label: {
-            Label("Completed quests (\(quests.count))", systemImage: "checkmark.circle")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            Button {
+                showCompleted.toggle()
+            } label: {
+                HStack {
+                    Label("Completed quests (\(quests.count))", systemImage: "checkmark.circle")
+                        .font(.headline)
+                    Spacer(minLength: AppTheme.Spacing.s)
+                    Image(systemName: showCompleted ? "chevron.down" : "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
                 .foregroundStyle(AppTheme.success)
-                .frame(minHeight: 44, alignment: .leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showCompleted ? "Expanded" : "Collapsed")
+            .accessibilityIdentifier("questCompletedDisclosure")
+
+            if showCompleted {
+                questRows(quests, isCompleted: true)
+            }
         }
-        .tint(AppTheme.success)
         .hunterPanel(padding: AppTheme.Spacing.m)
-        .accessibilityIdentifier("questCompletedDisclosure")
     }
 
     private func questRows(_ quests: [DailyQuest], isCompleted: Bool) -> some View {
@@ -219,8 +242,13 @@ private struct QuestRow: View {
     let onDetails: () -> Void
     let onComplete: () -> Void
 
-    private var isAutomatic: Bool { DailyQuestService.isAutomatic(quest) }
-    private var status: String { quest.cadence == QuestCadence.weekly.rawValue ? "Completed this week" : "Completed today" }
+    private var isAutomatic: Bool {
+        DailyQuestService.isAutomatic(quest)
+    }
+
+    private var status: String {
+        quest.cadence == QuestCadence.weekly.rawValue ? "Completed this week" : "Completed today"
+    }
 
     private var metadata: String {
         let rewards = quest.tokenReward > 0
@@ -265,6 +293,7 @@ private struct QuestRow: View {
                         .font(.caption)
                         .foregroundStyle(AppTheme.success)
                         .padding(.bottom, AppTheme.Spacing.xs)
+                        .accessibilityIdentifier("questCompletionStatus-\(quest.title)")
                 }
             }
 
@@ -305,8 +334,13 @@ private struct QuestDetailsView: View {
     let isCompleted: Bool
     let onComplete: () -> Void
 
-    private var isAutomatic: Bool { DailyQuestService.isAutomatic(quest) }
-    private var isWeekly: Bool { quest.cadence == QuestCadence.weekly.rawValue }
+    private var isAutomatic: Bool {
+        DailyQuestService.isAutomatic(quest)
+    }
+
+    private var isWeekly: Bool {
+        quest.cadence == QuestCadence.weekly.rawValue
+    }
 
     var body: some View {
         NavigationStack {
@@ -361,7 +395,7 @@ private struct QuestDetailsView: View {
 
 private func questTarget(_ quest: DailyQuest) -> String? {
     guard let value = quest.targetValue, value.isFinite else { return nil }
-    return [value.formatted(.number.precision(.fractionLength(0...1))), quest.targetUnit]
+    return [value.formatted(.number.precision(.fractionLength(0 ... 1))), quest.targetUnit]
         .compactMap { $0 }
         .joined(separator: " ")
         .trimmingCharacters(in: .whitespaces)

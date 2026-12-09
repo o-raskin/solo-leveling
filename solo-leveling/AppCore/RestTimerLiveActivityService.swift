@@ -1,7 +1,7 @@
 import Foundation
 
 #if os(iOS) && canImport(ActivityKit)
-import ActivityKit
+    import ActivityKit
 #endif
 
 @MainActor
@@ -34,7 +34,7 @@ enum RestTimerLiveActivityService {
             )
         } catch {
             #if DEBUG
-            print("Failed to start rest timer Live Activity: \(error.localizedDescription)")
+                print("Failed to start rest timer Live Activity: \(error.localizedDescription)")
             #endif
         }
     }
@@ -47,27 +47,26 @@ enum RestTimerLiveActivityService {
 private struct SystemRestTimerActivityController: RestTimerActivityControlling {
     var isEnabled: Bool {
         #if os(iOS) && canImport(ActivityKit)
-        return ActivityAuthorizationInfo().areActivitiesEnabled
+            ActivityAuthorizationInfo().areActivitiesEnabled
         #else
-        return false
+            false
         #endif
     }
 
     func endAll() async {
         #if os(iOS) && canImport(ActivityKit)
-        for activity in Activity<RestTimerActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
+            for activity in Activity<RestTimerActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         #endif
     }
 
     func start(exerciseName: String, completedSetNumber: Int, startedAt: Date, endsAt: Date) throws {
         #if os(iOS) && canImport(ActivityKit)
-        let attributes = RestTimerActivityAttributes(exerciseName: exerciseName, completedSetNumber: completedSetNumber)
-        let state = RestTimerActivityAttributes.ContentState(startedAt: startedAt, endsAt: endsAt)
-        let content = ActivityContent(state: state, staleDate: endsAt)
-        _ = try Activity<RestTimerActivityAttributes>.request(attributes: attributes, content: content, pushType: nil)
+            let attributes = RestTimerActivityAttributes(exerciseName: exerciseName, completedSetNumber: completedSetNumber)
+            let state = RestTimerActivityAttributes.ContentState(startedAt: startedAt, endsAt: endsAt)
+            let content = ActivityContent(state: state, staleDate: endsAt)
+            _ = try Activity<RestTimerActivityAttributes>.request(attributes: attributes, content: content, pushType: nil)
         #endif
     }
 }
-

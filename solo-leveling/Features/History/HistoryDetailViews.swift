@@ -1,17 +1,29 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct CardioHistoryDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let session: CardioSession
 
-    private var totalXP: Int { session.xpEarned + session.progressionBonusXPEarned }
-    private var activity: CardioActivityDefinition { CardioActivityDefinition.definition(for: session.cardioType) }
-    private var countsTowardTarget: Bool { !session.isReverted && session.countedTowardMandatoryWeeklyTarget }
+    private var totalXP: Int {
+        session.xpEarned + session.progressionBonusXPEarned
+    }
+
+    private var activity: CardioActivityDefinition {
+        CardioActivityDefinition.definition(for: session.cardioType)
+    }
+
+    private var countsTowardTarget: Bool {
+        !session.isReverted && session.countedTowardMandatoryWeeklyTarget
+    }
+
     private var weeklyStatus: String {
-        if session.isReverted { return "Rolled back" }
+        if session.isReverted {
+            return "Rolled back"
+        }
         return countsTowardTarget ? "Counted" : "Did not count"
     }
+
     private var metricsLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Spacing.s))
@@ -89,8 +101,12 @@ struct SystemHistoryDetailView: View {
     let log: ActivityLog
 
     private var tint: Color {
-        if log.isReverted { return AppTheme.locked }
-        if log.xpDelta < 0 || log.type == "penaltyReported" { return AppTheme.danger }
+        if log.isReverted {
+            return AppTheme.locked
+        }
+        if log.xpDelta < 0 || log.type == "penaltyReported" {
+            return AppTheme.danger
+        }
         switch log.type {
         case "trainingCompleted": return AppTheme.strength
         case "cardioCompleted": return AppTheme.cyan
@@ -118,7 +134,7 @@ struct SystemHistoryDetailView: View {
 
     private var readableType: String {
         log.type.reduce(into: "") { result, character in
-            if character.isUppercase && !result.isEmpty {
+            if character.isUppercase, !result.isEmpty {
                 result.append(" ")
             }
             result.append(result.isEmpty ? Character(character.uppercased()) : Character(character.lowercased()))

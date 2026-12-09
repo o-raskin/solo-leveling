@@ -37,12 +37,12 @@ enum ExerciseGuideProvider {
                 "Set up with stable posture before starting.",
                 "Move through a controlled range of motion.",
                 "Match the planned reps, sets, and RPE for this protocol.",
-                "Stop if the movement causes sharp pain."
+                "Stop if the movement causes sharp pain.",
             ],
             commonMistakes: [
                 "Do not rush the reps.",
                 "Do not lose posture to finish the set.",
-                "Do not chase load if form breaks."
+                "Do not chase load if form breaks.",
             ],
             trainerNotes: "Rest 1-2 minutes between sets. RPE means target effort after each set.",
             source: "Fallback guide"
@@ -73,6 +73,6 @@ enum ExerciseGuideProvider {
         ExerciseGuide(id: "leg-abduction", exerciseName: "Leg abduction", aliases: ["Leg abduction"], equipment: "Abduction machine.", targetMuscles: "Glute medius, outer hips.", howTo: ["Sit tall and brace.", "Push legs outward under control.", "Pause briefly at the outside.", "Return slowly."], commonMistakes: ["Do not rock torso.", "Do not bounce.", "Do not chase excessive range.", "Keep reps smooth."], trainerNotes: "Useful for hip stability work.", source: "General Reference"),
         ExerciseGuide(id: "calf-raises", exerciseName: "Standing calf raises", aliases: ["Standing calf raises"], equipment: "Dumbbells or calf raise station.", targetMuscles: "Calves.", howTo: ["Stand tall with stable support if needed.", "Rise onto toes under control.", "Pause briefly at the top.", "Lower slowly to a stretch."], commonMistakes: ["Do not bounce.", "Do not roll ankles outward.", "Do not cut the range short.", "Keep knees controlled."], trainerNotes: "Plan uses dumbbells in each hand.", source: "General Reference"),
         ExerciseGuide(id: "leg-press", exerciseName: "45 Leg Press", aliases: ["45° Leg Press", "45 Leg Press"], equipment: "45-degree leg press machine.", targetMuscles: "Quads, glutes, hamstrings.", howTo: ["Set feet firmly on platform.", "Lower sled under control.", "Keep knees tracking with toes.", "Press without locking knees aggressively."], commonMistakes: ["Do not let hips lift.", "Do not collapse knees inward.", "Do not go deeper than control allows.", "Do not slam the stops."], trainerNotes: "Plan may start with empty platform or light load.", source: "General Reference"),
-        ExerciseGuide(id: "core", exerciseName: "Core floor work", aliases: ["Russian twist", "Half-crunches", "Plank"], equipment: "Mat; optional plate for twists/crunches.", targetMuscles: "Abs, obliques, deep core.", howTo: ["Brace before each rep or hold.", "Move slowly and keep breathing.", "Keep spine controlled.", "Stop before form collapses."], commonMistakes: ["Do not yank the neck.", "Do not rush rotations.", "Do not sag in plank.", "Avoid pain in lower back."], trainerNotes: "Plan uses timed core work and controlled RPE.", source: "General Reference")
+        ExerciseGuide(id: "core", exerciseName: "Core floor work", aliases: ["Russian twist", "Half-crunches", "Plank"], equipment: "Mat; optional plate for twists/crunches.", targetMuscles: "Abs, obliques, deep core.", howTo: ["Brace before each rep or hold.", "Move slowly and keep breathing.", "Keep spine controlled.", "Stop before form collapses."], commonMistakes: ["Do not yank the neck.", "Do not rush rotations.", "Do not sag in plank.", "Avoid pain in lower back."], trainerNotes: "Plan uses timed core work and controlled RPE.", source: "General Reference"),
     ]
 }

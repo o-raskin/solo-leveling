@@ -13,7 +13,7 @@ struct CardioActivityDefinition: Identifiable {
         CardioActivityDefinition(id: "elliptical", title: "Elliptical", icon: "figure.elliptical"),
         CardioActivityDefinition(id: "walking", title: "Walking", icon: "figure.walk"),
         CardioActivityDefinition(id: "hiking", title: "Hiking", icon: "figure.hiking"),
-        CardioActivityDefinition(id: "custom", title: "Custom", icon: "heart.fill")
+        CardioActivityDefinition(id: "custom", title: "Custom", icon: "heart.fill"),
     ]
 
     static func definition(for type: String) -> CardioActivityDefinition {
@@ -43,5 +43,7 @@ struct CardioActivityProgressEntry: Identifiable {
     let definition: CardioActivityDefinition
     let progress: CardioProgress?
 
-    var id: String { definition.id }
+    var id: String {
+        definition.id
+    }
 }

@@ -68,7 +68,7 @@ struct ProfileView: View {
             .alert("Rename Hunter", isPresented: $showRenameAlert) {
                 TextField("Hunter name", text: $renameText)
                     .textInputAutocapitalization(.words)
-                Button("Cancel", role: .cancel) { }
+                Button("Cancel", role: .cancel) {}
                 Button("Save") {
                     let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !trimmed.isEmpty, let profile = profiles.first else { return }
@@ -347,7 +347,7 @@ struct ProfileView: View {
         .hunterPanel(padding: 14)
     }
 
-    private func navigationLink<Destination: View>(title: String, subtitle: String, icon: String, tint: Color, @ViewBuilder destination: @escaping () -> Destination) -> some View {
+    private func navigationLink(title: String, subtitle: String, icon: String, tint: Color, @ViewBuilder destination: @escaping () -> some View) -> some View {
         NavigationLink {
             destination()
         } label: {

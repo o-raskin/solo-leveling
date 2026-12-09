@@ -7,11 +7,11 @@ enum ProgressionService {
     static func canonicalQuestCategory(_ category: String) -> String {
         switch category.lowercased() {
         case "hydration", "protein", "nutrition":
-            return "nutrition"
+            "nutrition"
         case "sleep", "recovery":
-            return "recovery"
+            "recovery"
         default:
-            return category.lowercased()
+            category.lowercased()
         }
     }
 
@@ -27,16 +27,18 @@ enum ProgressionService {
 
     static func rankCode(for level: Int) -> String {
         switch level {
-        case 1...9: "E"
-        case 10...19: "D"
-        case 20...34: "C"
-        case 35...49: "B"
-        case 50...74: "A"
+        case 1 ... 9: "E"
+        case 10 ... 19: "D"
+        case 20 ... 34: "C"
+        case 35 ... 49: "B"
+        case 50 ... 74: "A"
         default: "S"
         }
     }
 
-    static func rankTitle(for level: Int) -> String { "\(rankCode(for: level))-Rank" }
+    static func rankTitle(for level: Int) -> String {
+        "\(rankCode(for: level))-Rank"
+    }
 
     static func levelProgress(fromTotalXP totalXP: Int) -> (level: Int, currentXP: Int) {
         var level = 1
@@ -52,24 +54,31 @@ enum ProgressionService {
 
     static func totalXPRequired(toReach level: Int) -> Int {
         guard level > 1 else { return 0 }
-        return (1..<level).reduce(0) { $0 + xpNeeded(for: $1) }
+        return (1 ..< level).reduce(0) { $0 + xpNeeded(for: $1) }
+    }
+
+    private struct RankBand {
+        let code: String
+        let start: Int
+        let end: Int
+        var openEnded = false
     }
 
     static func rankProgress(fromTotalXP totalXP: Int) -> [RankProgressSummary] {
         let normalizedXP = max(totalXP, 0)
         let currentLevel = levelProgress(fromTotalXP: normalizedXP).level
         let sRankEndLevel = max(84, 74 + Int(ceil(Double(max(currentLevel - 74, 1)) / 10.0)) * 10)
-        let bands: [(code: String, start: Int, end: Int, openEnded: Bool)] = [
-            ("E", 1, 9, false),
-            ("D", 10, 19, false),
-            ("C", 20, 34, false),
-            ("B", 35, 49, false),
-            ("A", 50, 74, false),
-            ("S", 75, sRankEndLevel, true)
+        let bands = [
+            RankBand(code: "E", start: 1, end: 9),
+            RankBand(code: "D", start: 10, end: 19),
+            RankBand(code: "C", start: 20, end: 34),
+            RankBand(code: "B", start: 35, end: 49),
+            RankBand(code: "A", start: 50, end: 74),
+            RankBand(code: "S", start: 75, end: sRankEndLevel, openEnded: true),
         ]
 
         return bands.map { band in
-            let segments = (band.start...band.end).map { level in
+            let segments = (band.start ... band.end).map { level in
                 let requiredXP = xpNeeded(for: level)
                 let segmentStartXP = totalXPRequired(toReach: level)
                 let earnedXP = min(max(normalizedXP - segmentStartXP, 0), requiredXP)
@@ -100,11 +109,11 @@ enum ProgressionService {
 
     static func masteryRank(for xp: Int) -> String {
         switch xp {
-        case 0...99: "E"
-        case 100...249: "D"
-        case 250...499: "C"
-        case 500...899: "B"
-        case 900...1499: "A"
+        case 0 ... 99: "E"
+        case 100 ... 249: "D"
+        case 250 ... 499: "C"
+        case 500 ... 899: "B"
+        case 900 ... 1499: "A"
         default: "S"
         }
     }
@@ -112,15 +121,15 @@ enum ProgressionService {
     static func exerciseMasteryProgress(for xp: Int) -> ExerciseMasteryProgress {
         let normalizedXP = max(xp, 0)
         switch normalizedXP {
-        case 0...99:
+        case 0 ... 99:
             return ExerciseMasteryProgress(rankCode: "E", earnedXP: normalizedXP, requiredXP: 100)
-        case 100...249:
+        case 100 ... 249:
             return ExerciseMasteryProgress(rankCode: "D", earnedXP: normalizedXP - 100, requiredXP: 150)
-        case 250...499:
+        case 250 ... 499:
             return ExerciseMasteryProgress(rankCode: "C", earnedXP: normalizedXP - 250, requiredXP: 250)
-        case 500...899:
+        case 500 ... 899:
             return ExerciseMasteryProgress(rankCode: "B", earnedXP: normalizedXP - 500, requiredXP: 400)
-        case 900...1499:
+        case 900 ... 1499:
             return ExerciseMasteryProgress(rankCode: "A", earnedXP: normalizedXP - 900, requiredXP: 600)
         default:
             return ExerciseMasteryProgress(rankCode: "S", earnedXP: normalizedXP - 1500, requiredXP: nil)
@@ -208,7 +217,7 @@ enum ProgressionService {
             "half crunch": "half crunches",
             "half crunches": "half crunches",
             "standing calf raise": "standing calf raises",
-            "standing calf raises": "standing calf raises"
+            "standing calf raises": "standing calf raises",
         ]
         return aliases[normalized] ?? normalized
     }
@@ -243,7 +252,7 @@ enum ProgressionService {
             "standing calf raises": "Standing calf raises",
             "plank": "Plank",
             "back squat": "Back squat",
-            "bulgarian split squat": "Bulgarian split squat"
+            "bulgarian split squat": "Bulgarian split squat",
         ]
         return displayNames[key] ?? name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -449,14 +458,13 @@ enum ProgressionService {
     }
 
     static func suggestedNextWeight(currentWeight: Double, progressionType: String) -> Double {
-        let increment: Double
-        switch progressionType {
+        let increment: Double = switch progressionType {
         case "unilateral":
-            increment = 1
+            1
         case "machine", "weighted":
-            increment = currentWeight < 40 ? 2.5 : 5
+            currentWeight < 40 ? 2.5 : 5
         default:
-            increment = 2.5
+            2.5
         }
         return currentWeight + increment
     }
@@ -485,28 +493,27 @@ enum ProgressionService {
             messages.append("Extra set XP capped")
         }
 
-        let fallbackVolume: Double?
-        if isDuration {
+        let fallbackVolume: Double? = if isDuration {
             if hasWeightedLoad, let weight, let durationSeconds {
-                fallbackVolume = weight * Double(durationSeconds) * Double(max(completedSets + extraSets, 1))
+                weight * Double(durationSeconds) * Double(max(completedSets + extraSets, 1))
             } else {
-                fallbackVolume = durationSeconds.map(Double.init)
+                durationSeconds.map(Double.init)
             }
         } else if isBodyweight {
-            fallbackVolume = reps.map { Double($0 * max(completedSets + extraSets, 1)) }
+            reps.map { Double($0 * max(completedSets + extraSets, 1)) }
         } else {
-            fallbackVolume = weight.map { $0 * Double(reps ?? 0) * Double(max(completedSets + extraSets, 1)) }
+            weight.map { $0 * Double(reps ?? 0) * Double(max(completedSets + extraSets, 1)) }
         }
         let volume = totalVolume ?? fallbackVolume
 
-        if didIncreaseWeight && (isWeighted || hasWeightedLoad) {
+        if didIncreaseWeight, isWeighted || hasWeightedLoad {
             xp += 10
             messages.append("Weight increased")
         }
-        if (isWeighted || hasWeightedLoad), let weight, let best = previousBestWeight, weight > best {
+        if isWeighted || hasWeightedLoad, let weight, let best = previousBestWeight, weight > best {
             xp += 20
             messages.append("New weight PR")
-        } else if (isWeighted || hasWeightedLoad), let weight, previousBestWeight == nil {
+        } else if isWeighted || hasWeightedLoad, let weight, previousBestWeight == nil {
             let planned = exercise.plannedWeightValue ?? firstWeightValue(from: exercise.plannedWeightText)
             if let planned, weight > planned {
                 xp += 20
@@ -544,7 +551,7 @@ enum ProgressionService {
         progress.completionsCount += 1
         progress.lastCompletedAt = .now
 
-        if let weight, (isWeighted || hasWeightedLoad), (extraSets > 0 || didIncreaseWeight || messages.contains("New weight PR")) {
+        if let weight, isWeighted || hasWeightedLoad, extraSets > 0 || didIncreaseWeight || messages.contains("New weight PR") {
             let next = suggestedNextWeight(currentWeight: weight, progressionType: exercise.progressionType)
             progress.suggestedNextWeightValue = next
             progress.suggestedNextWeightText = "\(formatWeight(next)) kg"
@@ -568,7 +575,8 @@ enum ProgressionService {
         let roundedValue = value.rounded()
         if roundedValue == value,
            roundedValue >= Double(Int.min),
-           roundedValue <= Double(Int.max) {
+           roundedValue <= Double(Int.max)
+        {
             return String(Int(roundedValue))
         }
         return String(format: "%.1f", value)
@@ -693,8 +701,8 @@ enum ProgressionService {
 
         let alreadyCompleted = questCompletions.contains {
             !$0.isReverted &&
-            $0.dailyQuest?.id == quest.id &&
-            weekInterval.contains($0.completedAt)
+                $0.dailyQuest?.id == quest.id &&
+                weekInterval.contains($0.completedAt)
         }
         guard !alreadyCompleted else { return false }
 
@@ -848,11 +856,11 @@ enum ProgressionService {
             switch averageHeartRateBPM {
             case ..<100:
                 return 5
-            case 100...119:
+            case 100 ... 119:
                 return 8
-            case 120...139:
+            case 120 ... 139:
                 return 14
-            case 140...159:
+            case 140 ... 159:
                 return 20
             default:
                 return 25

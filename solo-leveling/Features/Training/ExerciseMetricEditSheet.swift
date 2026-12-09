@@ -69,11 +69,17 @@ struct ExerciseMetricEditSheet: View {
         }
     }
 
-    private var input: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var input: String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
-    private var weight: Double? { WorkoutMetricInput.weight(text) }
+    private var weight: Double? {
+        WorkoutMetricInput.weight(text)
+    }
 
-    private var count: Int? { WorkoutMetricInput.count(text) }
+    private var count: Int? {
+        WorkoutMetricInput.count(text)
+    }
 
     private var error: String? {
         guard !input.isEmpty else { return nil }

@@ -1,5 +1,5 @@
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct StrengthMetricInputTests {
     @Test func metricInputSupportUsesWeightOnlyForWeightedExercises() {

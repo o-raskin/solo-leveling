@@ -96,7 +96,7 @@ enum TrainingDraftStore {
         "\(keyPrefix)\(trainingID.uuidString)"
     }
 
-    // Shares `keyPrefix` so `removeAll` also clears session clocks.
+    /// Shares `keyPrefix` so `removeAll` also clears session clocks.
     private static func sessionStartKey(for trainingID: UUID) -> String {
         "\(keyPrefix)startedAt.\(trainingID.uuidString)"
     }

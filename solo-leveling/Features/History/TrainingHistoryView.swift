@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 private enum TrainingHistoryEntry: Identifiable {
     case strength(TrainingCompletion)
@@ -8,25 +8,25 @@ private enum TrainingHistoryEntry: Identifiable {
 
     var id: String {
         switch self {
-        case .strength(let completion): "strength-\(completion.id.uuidString)"
-        case .cardio(let session): "cardio-\(session.id.uuidString)"
-        case .system(let log): "system-\(log.id.uuidString)"
+        case let .strength(completion): "strength-\(completion.id.uuidString)"
+        case let .cardio(session): "cardio-\(session.id.uuidString)"
+        case let .system(log): "system-\(log.id.uuidString)"
         }
     }
 
     var date: Date {
         switch self {
-        case .strength(let completion): completion.completedAt
-        case .cardio(let session): session.completedAt
-        case .system(let log): log.date
+        case let .strength(completion): completion.completedAt
+        case let .cardio(session): session.completedAt
+        case let .system(log): log.date
         }
     }
 
     var route: TrainingHistoryRoute {
         switch self {
-        case .strength(let completion): .strength(completion.id)
-        case .cardio(let session): .cardio(session.id)
-        case .system(let log): .system(log.id)
+        case let .strength(completion): .strength(completion.id)
+        case let .cardio(session): .cardio(session.id)
+        case let .system(log): .system(log.id)
         }
     }
 }
@@ -37,7 +37,7 @@ private enum TrainingHistoryRoute: Hashable {
     case system(UUID)
 }
 
-fileprivate struct HistorySwipeActionRow<Content: View>: View {
+private struct HistorySwipeActionRow<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let id: String
     let canReveal: Bool
@@ -49,8 +49,14 @@ fileprivate struct HistorySwipeActionRow<Content: View>: View {
     private let actionWidth: CGFloat = 78
     private let revealDistance: CGFloat = 86
     private let revealThreshold: CGFloat = 42
-    private var isRevealed: Bool { activeRevealID == id }
-    private var isActionVisible: Bool { isRevealed || dragOffset < -1 }
+    private var isRevealed: Bool {
+        activeRevealID == id
+    }
+
+    private var isActionVisible: Bool {
+        isRevealed || dragOffset < -1
+    }
+
     private var revealProgress: Double {
         guard revealDistance > 0 else { return 0 }
         return min(Double(abs(dragOffset) / revealDistance), 1)
@@ -59,14 +65,14 @@ fileprivate struct HistorySwipeActionRow<Content: View>: View {
     init(id: String, canReveal: Bool, activeRevealID: Binding<String?>, onRevert: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.id = id
         self.canReveal = canReveal
-        self._activeRevealID = activeRevealID
+        _activeRevealID = activeRevealID
         self.onRevert = onRevert
         self.content = content()
     }
 
     var body: some View {
         let row = ZStack(alignment: .trailing) {
-            if canReveal && isActionVisible {
+            if canReveal, isActionVisible {
                 rollbackActionButton
                     .frame(width: actionWidth)
                     .opacity(isRevealed ? 1 : max(0.35, revealProgress))
@@ -108,7 +114,9 @@ fileprivate struct HistorySwipeActionRow<Content: View>: View {
         }
         .clipped()
         .onChange(of: canReveal) { _, newValue in
-            if !newValue { resetReveal() }
+            if !newValue {
+                resetReveal()
+            }
         }
         .onChange(of: activeRevealID) { _, newValue in
             guard newValue != id else { return }
@@ -198,7 +206,9 @@ private enum CalendarActivityMarker: String, CaseIterable, Identifiable {
     case rest = "Rest"
     case penalty = "Penalty"
 
-    var id: Self { self }
+    var id: Self {
+        self
+    }
 
     var tint: Color {
         switch self {
@@ -225,7 +235,9 @@ private enum HistoryPresentation: String, CaseIterable, Identifiable {
     case calendar = "Calendar"
     case timeline = "Timeline"
 
-    var id: Self { self }
+    var id: Self {
+        self
+    }
 }
 
 struct TrainingHistoryView: View {
@@ -252,12 +264,12 @@ struct TrainingHistoryView: View {
     private var entries: [TrainingHistoryEntry] {
         (
             trainingCompletions.map(TrainingHistoryEntry.strength) +
-            cardioSessions.map(TrainingHistoryEntry.cardio) +
-            activityLogs
+                cardioSessions.map(TrainingHistoryEntry.cardio) +
+                activityLogs
                 .filter { !["trainingCompleted", "cardioCompleted"].contains($0.type) }
                 .map(TrainingHistoryEntry.system)
         )
-            .sorted { $0.date > $1.date }
+        .sorted { $0.date > $1.date }
     }
 
     var body: some View {
@@ -428,8 +440,8 @@ struct TrainingHistoryView: View {
             + quests.reduce(0) { $0 + $1.xpEarned }
         let activeDays = Set(
             strength.map { calendar.startOfDay(for: $0.completedAt) }
-            + cardio.map { calendar.startOfDay(for: $0.completedAt) }
-            + quests.map { calendar.startOfDay(for: $0.completedAt) }
+                + cardio.map { calendar.startOfDay(for: $0.completedAt) }
+                + quests.map { calendar.startOfDay(for: $0.completedAt) }
         ).count
 
         let columns = Array(
@@ -477,8 +489,12 @@ struct TrainingHistoryView: View {
     }
 
     private func dayTitle(_ day: Date) -> String {
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        if calendar.isDateInToday(day) {
+            return "Today"
+        }
+        if calendar.isDateInYesterday(day) {
+            return "Yesterday"
+        }
         return day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 
@@ -507,7 +523,7 @@ struct TrainingHistoryView: View {
     @ViewBuilder
     private func historyListRow(for entry: TrainingHistoryEntry) -> some View {
         switch entry {
-        case .strength(let completion):
+        case let .strength(completion):
             historyCard(
                 title: completion.trainingProtocol?.title ?? "Strength Training",
                 subtitle: completion.completedAt.formatted(date: .omitted, time: .shortened),
@@ -516,7 +532,7 @@ struct TrainingHistoryView: View {
                 tint: completion.isReverted ? AppTheme.locked : AppTheme.strength,
                 status: completion.isReverted ? "reverted" : completion.wasPerfectCompletion ? "perfect" : "completed"
             )
-        case .cardio(let session):
+        case let .cardio(session):
             historyCard(
                 title: "\(CardioActivityDefinition.definition(for: session.cardioType).title) Cardio",
                 subtitle: session.completedAt.formatted(date: .omitted, time: .shortened),
@@ -525,7 +541,7 @@ struct TrainingHistoryView: View {
                 tint: session.isReverted ? AppTheme.locked : AppTheme.cardio,
                 status: session.isReverted ? "reverted" : session.countedTowardMandatoryWeeklyTarget ? "counted" : "optional"
             )
-        case .system(let log):
+        case let .system(log):
             historyCard(
                 title: log.title,
                 subtitle: log.date.formatted(date: .omitted, time: .shortened),
@@ -546,19 +562,19 @@ struct TrainingHistoryView: View {
     @ViewBuilder
     private func historyDestination(for route: TrainingHistoryRoute) -> some View {
         switch route {
-        case .strength(let id):
+        case let .strength(id):
             if let completion = trainingCompletions.first(where: { $0.id == id }) {
                 StrengthHistoryDetailView(completion: completion, setLogs: logs(for: completion))
             } else {
                 missingHistoryEntryView
             }
-        case .cardio(let id):
+        case let .cardio(id):
             if let session = cardioSessions.first(where: { $0.id == id }) {
                 CardioHistoryDetailView(session: session)
             } else {
                 missingHistoryEntryView
             }
-        case .system(let id):
+        case let .system(id):
             if let log = activityLogs.first(where: { $0.id == id }) {
                 SystemHistoryDetailView(log: log)
             } else {
@@ -742,7 +758,7 @@ struct TrainingHistoryView: View {
 
         return VStack(alignment: .leading, spacing: AppTheme.Spacing.s) {
             SectionHeader(title: selectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide)), tint: AppTheme.cyan)
-            if strength.isEmpty && cardio.isEmpty && quests.isEmpty && penalties.isEmpty && !hasRestDay {
+            if strength.isEmpty, cardio.isEmpty, quests.isEmpty, penalties.isEmpty, !hasRestDay {
                 Text("No logs for this day.")
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
@@ -810,7 +826,7 @@ struct TrainingHistoryView: View {
         guard let interval = calendar.dateInterval(of: .month, for: visibleMonth),
               let days = calendar.range(of: .day, in: .month, for: visibleMonth) else { return [] }
         let firstWeekday = calendar.component(.weekday, from: interval.start)
-        let blanks = Array<Date?>(repeating: nil, count: (firstWeekday - calendar.firstWeekday + 7) % 7)
+        let blanks = [Date?](repeating: nil, count: (firstWeekday - calendar.firstWeekday + 7) % 7)
         let dates = days.compactMap { day in
             calendar.date(byAdding: .day, value: day - 1, to: interval.start)
                 .map { calendar.startOfDay(for: $0) }
@@ -822,11 +838,11 @@ struct TrainingHistoryView: View {
         var cells = monthCells
         let remainder = cells.count % 7
         if remainder != 0 {
-            cells.append(contentsOf: Array<Date?>(repeating: nil, count: 7 - remainder))
+            cells.append(contentsOf: [Date?](repeating: nil, count: 7 - remainder))
         }
 
         return stride(from: 0, to: cells.count, by: 7).map { startIndex in
-            Array(cells[startIndex..<min(startIndex + 7, cells.count)])
+            Array(cells[startIndex ..< min(startIndex + 7, cells.count)])
         }
     }
 
@@ -893,12 +909,12 @@ struct TrainingHistoryView: View {
 
     private func rollbackConfirmationMessage(for entry: TrainingHistoryEntry) -> String {
         switch entry {
-        case .strength(let completion):
+        case let .strength(completion):
             let title = completion.trainingProtocol?.title ?? "this strength training entry"
             return "Rollback \(title)? XP, tokens, exercise progress, and related ledger values will be recalculated."
-        case .cardio(let session):
+        case let .cardio(session):
             return "Rollback \(session.cardioType.capitalized) cardio from \(session.completedAt.formatted(date: .abbreviated, time: .shortened))? XP, tokens, cardio progress, and related ledger values will be recalculated."
-        case .system(let log):
+        case let .system(log):
             if revertableCorrectionTarget(for: log) != nil {
                 return "Revert this correction entry? The previous strength log values will be restored and the ledger will be recalculated."
             }
@@ -908,16 +924,16 @@ struct TrainingHistoryView: View {
 
     private func canRollback(_ entry: TrainingHistoryEntry) -> Bool {
         switch entry {
-        case .strength(let completion):
+        case let .strength(completion):
             return canRollbackTraining(completion)
-        case .cardio(let session):
+        case let .cardio(session):
             return !session.isReverted
-        case .system(let log):
+        case let .system(log):
             if revertableCorrectionTarget(for: log) != nil {
                 return true
             }
             guard let target = rollbackTarget(for: log) else { return false }
-            if case .training(let completion) = target {
+            if case let .training(completion) = target {
                 return canRollbackTraining(completion)
             }
             return true
@@ -932,11 +948,11 @@ struct TrainingHistoryView: View {
     private func rollback(_ entry: TrainingHistoryEntry) {
         do {
             switch entry {
-            case .strength(let completion):
+            case let .strength(completion):
                 try HistoryRollbackService.apply(.training(completion), modelContext: modelContext)
-            case .cardio(let session):
+            case let .cardio(session):
                 try HistoryRollbackService.apply(.cardio(session), modelContext: modelContext)
-            case .system(let log):
+            case let .system(log):
                 if let completion = revertableCorrectionTarget(for: log) {
                     try StrengthHistoryCorrectionService.revert(log, completion: completion, modelContext: modelContext)
                 } else if let target = rollbackTarget(for: log) {
@@ -972,31 +988,30 @@ struct TrainingHistoryView: View {
     private func legacyRollbackTarget(for log: ActivityLog) -> HistoryRollbackService.Target? {
         switch log.type {
         case "questCompleted":
-            return questCompletions.first {
+            questCompletions.first {
                 !$0.isReverted &&
-                $0.dailyQuest?.title == log.title &&
-                calendar.isDate($0.completedAt, inSameDayAs: log.date) &&
-                $0.xpEarned == log.xpDelta &&
-                $0.tokenEarned == log.tokenDelta
+                    $0.dailyQuest?.title == log.title &&
+                    calendar.isDate($0.completedAt, inSameDayAs: log.date) &&
+                    $0.xpEarned == log.xpDelta &&
+                    $0.tokenEarned == log.tokenDelta
             }.map { .quest($0) }
         case "rewardRedeemed":
-            return rewardRedemptions.first {
+            rewardRedemptions.first {
                 !$0.isReverted &&
-                $0.rewardTitle == log.title &&
-                calendar.isDate($0.redeemedAt, inSameDayAs: log.date) &&
-                -$0.costTokens == log.tokenDelta
+                    $0.rewardTitle == log.title &&
+                    calendar.isDate($0.redeemedAt, inSameDayAs: log.date) &&
+                    -$0.costTokens == log.tokenDelta
             }.map { .reward($0) }
         case "penaltyReported":
-            return penalties.first {
+            penalties.first {
                 !$0.isReverted &&
-                calendar.isDate($0.reportedDate, inSameDayAs: log.date) &&
-                $0.xpPenalty == log.xpDelta
+                    calendar.isDate($0.reportedDate, inSameDayAs: log.date) &&
+                    $0.xpPenalty == log.xpDelta
             }.map { .penalty($0) }
         default:
-            return nil
+            nil
         }
     }
-
 
     private func historyStatusText(_ status: String) -> String {
         switch status {
@@ -1024,7 +1039,7 @@ struct TrainingHistoryView: View {
 
     private func readableHistoryStatus(_ status: String) -> String {
         status.reduce(into: "") { result, character in
-            if character.isUppercase && !result.isEmpty {
+            if character.isUppercase, !result.isEmpty {
                 result.append(" ")
             }
             result.append(character.lowercased())
@@ -1076,7 +1091,9 @@ struct TrainingHistoryView: View {
     }
 
     private func systemLogTint(for log: ActivityLog) -> Color {
-        if log.xpDelta < 0 || log.type == "penaltyReported" { return AppTheme.danger }
+        if log.xpDelta < 0 || log.type == "penaltyReported" {
+            return AppTheme.danger
+        }
         switch log.type {
         case "trainingCompleted": return AppTheme.strength
         case "cardioCompleted": return AppTheme.cyan
@@ -1098,7 +1115,9 @@ private enum HistoryFilter: String, CaseIterable, Identifiable {
     case quests
     case system
 
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
 
     var title: String {
         switch self {
@@ -1135,14 +1154,14 @@ private enum HistoryFilter: String, CaseIterable, Identifiable {
         case (.all, _): true
         case (.strength, .strength): true
         case (.cardio, .cardio): true
-        case (.quests, .system(let log)): log.type == ActivityLogType.questCompleted.rawValue
-        case (.system, .system(let log)): log.type != ActivityLogType.questCompleted.rawValue
+        case let (.quests, .system(log)): log.type == ActivityLogType.questCompleted.rawValue
+        case let (.system, .system(log)): log.type != ActivityLogType.questCompleted.rawValue
         default: false
         }
     }
 }
 
-fileprivate extension View {
+private extension View {
     func historyListRowStyle(top: CGFloat = 8, bottom: CGFloat = 8) -> some View {
         listRowInsets(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
             .listRowSeparator(.hidden)

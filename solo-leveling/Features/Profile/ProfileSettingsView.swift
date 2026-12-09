@@ -47,7 +47,7 @@ struct ProfileSettingsView: View {
             switch result {
             case .success:
                 showSuccess("Progress exported")
-            case .failure(let error):
+            case let .failure(error):
                 showFailure("Export failed", error: error)
             }
         }
@@ -273,7 +273,9 @@ struct ProfileSettingsView: View {
             guard let url = try result.get().first else { return }
             let hasAccess = url.startAccessingSecurityScopedResource()
             defer {
-                if hasAccess { url.stopAccessingSecurityScopedResource() }
+                if hasAccess {
+                    url.stopAccessingSecurityScopedResource()
+                }
             }
             let data = try Data(contentsOf: url)
             let payload = try ProgressExportService.payload(from: data)
@@ -313,7 +315,9 @@ private struct ResetProgressSheet: View {
     @State private var showError = false
     let onConfirm: () throws -> Void
 
-    private var canReset: Bool { confirmation == "RESET" }
+    private var canReset: Bool {
+        confirmation == "RESET"
+    }
 
     var body: some View {
         NavigationStack {

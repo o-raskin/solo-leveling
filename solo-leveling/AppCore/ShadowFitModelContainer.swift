@@ -21,7 +21,7 @@ enum ShadowFitModelContainerFactory {
             Reward.self,
             RewardRedemption.self,
             FoodEntry.self,
-            NutritionGoal.self
+            NutritionGoal.self,
         ])
     }
 

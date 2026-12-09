@@ -1,6 +1,6 @@
-import SwiftUI
-import SwiftData
 import Charts
+import SwiftData
+import SwiftUI
 
 private struct ExerciseCatalogEntry: Identifiable {
     let exercise: TrainingExercise
@@ -42,8 +42,8 @@ struct ExerciseProgressionView: View {
         }
         .filter {
             query.isEmpty ||
-            $0.exercise.name.localizedCaseInsensitiveContains(query) ||
-            $0.exercise.muscleGroupTags.localizedCaseInsensitiveContains(query)
+                $0.exercise.name.localizedCaseInsensitiveContains(query) ||
+                $0.exercise.muscleGroupTags.localizedCaseInsensitiveContains(query)
         }
         .sorted {
             let leftTracked = $0.progress?.completionsCount ?? 0
@@ -67,7 +67,7 @@ struct ExerciseProgressionView: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: AppTheme.Spacing.m) {
-                if searchQuery.isEmpty && !catalog.isEmpty {
+                if searchQuery.isEmpty, !catalog.isEmpty {
                     let trackedCount = catalog.filter { ($0.progress?.completionsCount ?? 0) > 0 }.count
                     metricsLayout {
                         StatTile(value: "\(trackedCount)/\(catalog.count)", label: "Tracked", icon: "dumbbell.fill", tint: AppTheme.strength)
@@ -113,8 +113,15 @@ private struct ExerciseProgressCard: View {
     private var mastery: ExerciseMasteryProgress {
         ProgressionService.exerciseMasteryProgress(for: entry.progress?.exerciseXP ?? 0)
     }
-    private var tint: Color { AppTheme.rankTint(mastery.rankCode) }
-    private var isTracked: Bool { (entry.progress?.completionsCount ?? 0) > 0 }
+
+    private var tint: Color {
+        AppTheme.rankTint(mastery.rankCode)
+    }
+
+    private var isTracked: Bool {
+        (entry.progress?.completionsCount ?? 0) > 0
+    }
+
     private var targetText: String {
         let exercise = entry.exercise
         let weight = WeightDisplay.text(ProgressionService.effectivePlannedWeightText(for: exercise, progress: entry.progress))
@@ -175,18 +182,24 @@ private struct ExerciseProgressDetailView: View {
     @Query private var setLogs: [ExerciseSetLog]
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var progress: ExerciseProgress? { entry.progress }
+    private var progress: ExerciseProgress? {
+        entry.progress
+    }
+
     private var mastery: ExerciseMasteryProgress {
         ProgressionService.exerciseMasteryProgress(for: progress?.exerciseXP ?? 0)
     }
-    private var tint: Color { AppTheme.rankTint(mastery.rankCode) }
+
+    private var tint: Color {
+        AppTheme.rankTint(mastery.rankCode)
+    }
 
     private var sessionPoints: [ExerciseSessionPoint] {
         let key = ProgressionService.exerciseProgressKey(for: entry.exercise.name)
         let logs = setLogs.filter {
             $0.wasCompleted &&
-            $0.trainingCompletion?.isReverted == false &&
-            ProgressionService.exerciseProgressKey(for: $0.exerciseName) == key
+                $0.trainingCompletion?.isReverted == false &&
+                ProgressionService.exerciseProgressKey(for: $0.exerciseName) == key
         }
         let grouped = Dictionary(grouping: logs) { $0.trainingCompletion?.id ?? UUID() }
         return grouped.compactMap { id, logs -> ExerciseSessionPoint? in
@@ -243,8 +256,12 @@ private struct ExerciseProgressDetailView: View {
         let usesDuration = !usesWeight && sessions.contains { $0.topDuration != nil }
         let unit = usesWeight ? "kg" : usesDuration ? "s" : "reps"
         let metric: (ExerciseSessionPoint) -> Double? = { session in
-            if usesWeight { return session.topWeight }
-            if usesDuration { return session.topDuration.map(Double.init) }
+            if usesWeight {
+                return session.topWeight
+            }
+            if usesDuration {
+                return session.topDuration.map(Double.init)
+            }
             return session.topReps.map(Double.init)
         }
         let points = Array(sessions.filter { metric($0) != nil }.suffix(20))

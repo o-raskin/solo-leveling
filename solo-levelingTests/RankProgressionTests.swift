@@ -1,5 +1,5 @@
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct RankProgressionTests {
     @Test func levelUpLogicUsesModerateRPGCurve() {

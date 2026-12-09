@@ -7,8 +7,7 @@
 
 import XCTest
 
-final class solo_levelingUITestsLaunchTests: XCTestCase {
-
+final class SoloLevelingLaunchTests: XCTestCase {
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true
     }
@@ -18,7 +17,7 @@ final class solo_levelingUITestsLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testLaunch() throws {
+    func testLaunch() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()

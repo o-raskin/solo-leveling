@@ -4,9 +4,15 @@ struct RankProgressionView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let profile: UserProfile
 
-    private var currentRankCode: String { ProgressionService.rankCode(for: profile.level) }
-    private var xpNeeded: Int { ProgressionService.xpNeeded(for: profile.level) }
-    // Lifetime XP includes XP later lost to penalties. The level and its balance describe actual progress.
+    private var currentRankCode: String {
+        ProgressionService.rankCode(for: profile.level)
+    }
+
+    private var xpNeeded: Int {
+        ProgressionService.xpNeeded(for: profile.level)
+    }
+
+    /// Lifetime XP includes XP later lost to penalties. The level and its balance describe actual progress.
     private var effectiveXP: Int {
         ProgressionService.totalXPRequired(toReach: profile.level) + profile.currentXP
     }
@@ -24,7 +30,9 @@ struct RankProgressionView: View {
 
                     VStack(spacing: 0) {
                         ForEach(summaries) { summary in
-                            if summary.code != summaries.first?.code { Divider() }
+                            if summary.code != summaries.first?.code {
+                                Divider()
+                            }
                             RankProgressRow(summary: summary)
                         }
                     }
@@ -83,9 +91,14 @@ struct RankProgressionView: View {
 private struct RankProgressRow: View {
     let summary: RankProgressSummary
 
-    private var tint: Color { AppTheme.rankTint(summary.code) }
+    private var tint: Color {
+        AppTheme.rankTint(summary.code)
+    }
+
     private var status: String {
-        if summary.isActive { return "Current" }
+        if summary.isActive {
+            return "Current"
+        }
         return summary.isCompleted ? "Reached" : "Locked"
     }
 

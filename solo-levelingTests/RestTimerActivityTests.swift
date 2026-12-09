@@ -1,12 +1,12 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 @MainActor
 struct RestTimerActivityTests {
     @Test func replacingAnActivityClosesThePreviousOneAndUsesTheAdjustedDeadline() async {
         let controller = RecordingController()
-        let start = Date(timeIntervalSince1970: 1_000)
+        let start = Date(timeIntervalSince1970: 1000)
         await RestTimerLiveActivityService.startRestTimer(
             exerciseName: "Squat", completedSetNumber: 2, startedAt: start, duration: 135, controller: controller
         )
@@ -55,10 +55,12 @@ struct RestTimerActivityTests {
 
         func endAll() async {
             events.append("end")
-            if cancelsReplacement { withUnsafeCurrentTask { $0?.cancel() } }
+            if cancelsReplacement {
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
         }
 
-        func start(exerciseName: String, completedSetNumber: Int, startedAt: Date, endsAt: Date) throws {
+        func start(exerciseName: String, completedSetNumber: Int, startedAt _: Date, endsAt: Date) throws {
             events.append("start")
             self.exerciseName = exerciseName
             setNumber = completedSetNumber

@@ -9,9 +9,17 @@ struct DayActivity: Identifiable, Equatable {
     var restDay = false
     var penalty = false
 
-    var id: Date { date }
-    var isActive: Bool { strength > 0 || cardio > 0 || quests > 0 || restDay }
-    var hasTraining: Bool { strength > 0 || cardio > 0 }
+    var id: Date {
+        date
+    }
+
+    var isActive: Bool {
+        strength > 0 || cardio > 0 || quests > 0 || restDay
+    }
+
+    var hasTraining: Bool {
+        strength > 0 || cardio > 0
+    }
 }
 
 /// XP earned in one Monday-first week.
@@ -19,7 +27,9 @@ struct WeeklyXP: Identifiable, Equatable {
     let weekStart: Date
     let xp: Int
 
-    var id: Date { weekStart }
+    var id: Date {
+        weekStart
+    }
 }
 
 /// A derived RPG attribute shown in the hunter status window.
@@ -31,7 +41,9 @@ struct HunterStat: Identifiable, Equatable {
     let progressToNext: Double
     let source: String
 
-    var id: String { code }
+    var id: String {
+        code
+    }
 }
 
 /// Read-only insights derived from the same records the history ledger uses.
@@ -78,7 +90,7 @@ enum HunterInsights {
         calendar: Calendar = ProgressionService.mondayFirstCalendar()
     ) -> [DayActivity] {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: date) else { return [] }
-        return (0..<7).compactMap { offset in
+        return (0 ..< 7).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: offset, to: interval.start) else { return nil }
             let start = calendar.startOfDay(for: day)
             return activity[start] ?? DayActivity(date: start)
@@ -116,7 +128,8 @@ enum HunterInsights {
         for day in sorted {
             if let previous,
                let expected = calendar.date(byAdding: .day, value: 1, to: previous),
-               calendar.isDate(expected, inSameDayAs: day) {
+               calendar.isDate(expected, inSameDayAs: day)
+            {
                 current += 1
             } else {
                 current = 1
@@ -137,7 +150,7 @@ enum HunterInsights {
         calendar: Calendar = ProgressionService.mondayFirstCalendar()
     ) -> [WeeklyXP] {
         guard weeks > 0, let currentWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return [] }
-        let starts = (0..<weeks).reversed().compactMap {
+        let starts = (0 ..< weeks).reversed().compactMap {
             calendar.date(byAdding: .weekOfYear, value: -$0, to: currentWeek.start)
         }
         var totals = Dictionary(uniqueKeysWithValues: starts.map { ($0, 0) })
@@ -203,7 +216,7 @@ enum HunterInsights {
             stat("STR", "Strength", points: Double(exerciseMasteryXP) / 50, source: "\(exerciseMasteryXP.formatted()) mastery XP"),
             stat("END", "Endurance", points: Double(cardioMasteryXP) / 40, source: "\(cardioMasteryXP.formatted()) cardio XP"),
             stat("DIS", "Discipline", points: discipline, source: "\(activeDayCount) active days · \(perfectWorkouts) perfect"),
-            stat("REC", "Recovery", points: Double(restDays * 2) + Double(recoveryQuestCompletions) / 2, source: "\(restDays) rest days · \(recoveryQuestCompletions) recovery quests")
+            stat("REC", "Recovery", points: Double(restDays * 2) + Double(recoveryQuestCompletions) / 2, source: "\(restDays) rest days · \(recoveryQuestCompletions) recovery quests"),
         ]
     }
 }

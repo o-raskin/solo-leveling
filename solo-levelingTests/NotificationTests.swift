@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct NotificationTests {
     @Test func dailyReminderUsesDefaultElevenPMTrigger() {

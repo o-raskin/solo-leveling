@@ -10,7 +10,7 @@ enum WorkoutMetricInput {
 
     static func count(_ text: String) -> Int? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let count = Int(input), (1...Int(Int32.max)).contains(count) else { return nil }
+        guard let count = Int(input), (1 ... Int(Int32.max)).contains(count) else { return nil }
         return count
     }
 }

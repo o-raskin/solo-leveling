@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import solo_leveling
+import Testing
 
 struct TrainingDraftStoreTests {
     @MainActor
@@ -22,7 +22,7 @@ struct TrainingDraftStoreTests {
                     reps: 10,
                     durationSeconds: nil,
                     isExtraSet: false
-                )
+                ),
             ],
             hasMetricEdits: true
         )

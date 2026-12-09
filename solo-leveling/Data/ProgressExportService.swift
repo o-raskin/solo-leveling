@@ -4,13 +4,18 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ProgressExportDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    static var writableContentTypes: [UTType] { [.json] }
+    static var readableContentTypes: [UTType] {
+        [.json]
+    }
+
+    static var writableContentTypes: [UTType] {
+        [.json]
+    }
 
     var data: Data
 
     init() {
-        self.data = Data()
+        data = Data()
     }
 
     init(data: Data) {
@@ -21,7 +26,7 @@ struct ProgressExportDocument: FileDocument {
         data = configuration.file.regularFileContents ?? Data()
     }
 
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+    func fileWrapper(configuration _: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
     }
 }
@@ -31,8 +36,8 @@ enum ProgressPersistenceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupportedVersion(let version):
-            return "This progress file uses unsupported export version \(version)."
+        case let .unsupportedVersion(version):
+            "This progress file uses unsupported export version \(version)."
         }
     }
 }
@@ -66,8 +71,8 @@ struct ProgressImportSummary {
 @MainActor
 enum ProgressExportService {
     static let currentExportVersion = 4
-    static let supportedExportVersions = 1...currentExportVersion
-    private static let maximumImportedLevel = 10_000
+    static let supportedExportVersions = 1 ... currentExportVersion
+    private static let maximumImportedLevel = 10000
     private static let maximumImportedProgressXP = 1_000_000_000
     private static let maximumImportedRewardTokens = 1_000_000
     private static let maximumImportedCount = 1_000_000
@@ -416,24 +421,28 @@ enum ProgressExportService {
     }
 
     static func document(modelContext: ModelContext) throws -> ProgressExportDocument {
-        ProgressExportDocument(data: try data(modelContext: modelContext))
+        try ProgressExportDocument(data: data(modelContext: modelContext))
     }
 
     static func data(modelContext: ModelContext) throws -> Data {
-        try data(
-            profile: fetchFirstProfile(modelContext: modelContext),
-            exercises: modelContext.fetch(FetchDescriptor<ExerciseProgress>()),
-            cardio: modelContext.fetch(FetchDescriptor<CardioProgress>()),
-            activities: modelContext.fetch(FetchDescriptor<ActivityLog>()),
-            trainingCompletions: modelContext.fetch(FetchDescriptor<TrainingCompletion>()),
-            setLogs: modelContext.fetch(FetchDescriptor<ExerciseSetLog>()),
-            cardioSessions: modelContext.fetch(FetchDescriptor<CardioSession>()),
-            questCompletions: modelContext.fetch(FetchDescriptor<DailyQuestCompletion>()),
-            penalties: modelContext.fetch(FetchDescriptor<PenaltyReport>()),
-            rewardRedemptions: modelContext.fetch(FetchDescriptor<RewardRedemption>()),
-            foodEntries: modelContext.fetch(FetchDescriptor<FoodEntry>()),
-            nutritionGoals: modelContext.fetch(FetchDescriptor<NutritionGoal>())
-        )
+        try encode(Payload(
+            exportVersion: currentExportVersion,
+            exportedAt: .now,
+            appName: "ShadowFit",
+            schemaVersion: ShadowFitModelContainerFactory.persistentConfigurationName,
+            profile: profilePayload(fetchFirstProfile(modelContext: modelContext)),
+            exercises: modelContext.fetch(FetchDescriptor<ExerciseProgress>()).map(ExercisePayload.init),
+            cardio: modelContext.fetch(FetchDescriptor<CardioProgress>()).map(CardioPayload.init),
+            activities: modelContext.fetch(FetchDescriptor<ActivityLog>()).map(ActivityPayload.init),
+            trainingCompletions: modelContext.fetch(FetchDescriptor<TrainingCompletion>()).map(TrainingCompletionPayload.init),
+            exerciseSetLogs: modelContext.fetch(FetchDescriptor<ExerciseSetLog>()).map(ExerciseSetLogPayload.init),
+            cardioSessions: modelContext.fetch(FetchDescriptor<CardioSession>()).map(CardioSessionPayload.init),
+            questCompletions: modelContext.fetch(FetchDescriptor<DailyQuestCompletion>()).map(DailyQuestCompletionPayload.init),
+            penalties: modelContext.fetch(FetchDescriptor<PenaltyReport>()).map(PenaltyPayload.init),
+            rewardRedemptions: modelContext.fetch(FetchDescriptor<RewardRedemption>()).map(RewardRedemptionPayload.init),
+            foodEntries: modelContext.fetch(FetchDescriptor<FoodEntry>()).map(FoodEntryPayload.init),
+            nutritionGoals: modelContext.fetch(FetchDescriptor<NutritionGoal>()).map(NutritionGoalPayload.init)
+        ))
     }
 
     static func data(
@@ -442,65 +451,34 @@ enum ProgressExportService {
         cardio: [CardioProgress],
         activities: [ActivityLog]
     ) throws -> Data {
-        try data(
-            profile: profile,
-            exercises: exercises,
-            cardio: cardio,
-            activities: activities,
-            trainingCompletions: [],
-            setLogs: [],
-            cardioSessions: [],
-            questCompletions: [],
-            penalties: [],
-            rewardRedemptions: [],
-            foodEntries: [],
-            nutritionGoals: []
-        )
-    }
-
-    static func data(
-        profile: UserProfile?,
-        exercises: [ExerciseProgress],
-        cardio: [CardioProgress],
-        activities: [ActivityLog],
-        trainingCompletions: [TrainingCompletion],
-        setLogs: [ExerciseSetLog],
-        cardioSessions: [CardioSession],
-        questCompletions: [DailyQuestCompletion],
-        penalties: [PenaltyReport],
-        rewardRedemptions: [RewardRedemption],
-        foodEntries: [FoodEntry],
-        nutritionGoals: [NutritionGoal]
-    ) throws -> Data {
-        let payload = Payload(
+        try encode(Payload(
             exportVersion: currentExportVersion,
             exportedAt: .now,
             appName: "ShadowFit",
             schemaVersion: ShadowFitModelContainerFactory.persistentConfigurationName,
-            profile: profile.map {
-                ProfilePayload(
-                    level: $0.level,
-                    currentXP: $0.currentXP,
-                    totalXP: $0.totalXP,
-                    rankCode: $0.rankCode,
-                    rewardTokens: $0.rewardTokens,
-                    penaltyDebt: $0.penaltyDebt,
-                    currentTrainingIndex: $0.currentTrainingIndex,
-                    disciplineModifier: $0.disciplineModifier
-                )
-            },
+            profile: profilePayload(profile),
             exercises: exercises.map(ExercisePayload.init),
             cardio: cardio.map(CardioPayload.init),
-            activities: activities.map(ActivityPayload.init),
-            trainingCompletions: trainingCompletions.map(TrainingCompletionPayload.init),
-            exerciseSetLogs: setLogs.map(ExerciseSetLogPayload.init),
-            cardioSessions: cardioSessions.map(CardioSessionPayload.init),
-            questCompletions: questCompletions.map(DailyQuestCompletionPayload.init),
-            penalties: penalties.map(PenaltyPayload.init),
-            rewardRedemptions: rewardRedemptions.map(RewardRedemptionPayload.init),
-            foodEntries: foodEntries.map(FoodEntryPayload.init),
-            nutritionGoals: nutritionGoals.map(NutritionGoalPayload.init)
-        )
+            activities: activities.map(ActivityPayload.init)
+        ))
+    }
+
+    private static func profilePayload(_ profile: UserProfile?) -> ProfilePayload? {
+        profile.map {
+            ProfilePayload(
+                level: $0.level,
+                currentXP: $0.currentXP,
+                totalXP: $0.totalXP,
+                rankCode: $0.rankCode,
+                rewardTokens: $0.rewardTokens,
+                penaltyDebt: $0.penaltyDebt,
+                currentTrainingIndex: $0.currentTrainingIndex,
+                disciplineModifier: $0.disciplineModifier
+            )
+        }
+    }
+
+    private static func encode(_ payload: Payload) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
@@ -513,7 +491,7 @@ enum ProgressExportService {
         cardio: [CardioProgress],
         activities: [ActivityLog]
     ) throws -> ProgressExportDocument {
-        ProgressExportDocument(data: try data(profile: profile, exercises: exercises, cardio: cardio, activities: activities))
+        try ProgressExportDocument(data: data(profile: profile, exercises: exercises, cardio: cardio, activities: activities))
     }
 
     static func payload(from data: Data) throws -> Payload {
@@ -555,96 +533,13 @@ enum ProgressExportService {
         let nutritionGoals = try modelContext.fetch(FetchDescriptor<NutritionGoal>())
         let activityLogs = try modelContext.fetch(FetchDescriptor<ActivityLog>())
 
-        if let importedProfile = payload.profile {
-            let profile = profiles.sorted { $0.createdAt < $1.createdAt }.first ?? UserProfile()
-            profile.level = clamped(importedProfile.level, to: 1...maximumImportedLevel)
-            profile.currentXP = clamped(
-                importedProfile.currentXP,
-                to: 0...max(0, ProgressionService.xpNeeded(for: profile.level) - 1)
-            )
-            profile.totalXP = clamped(importedProfile.totalXP, to: 0...maximumImportedProgressXP)
-            profile.rankCode = ProgressionService.rankCode(for: profile.level)
-            profile.rewardTokens = clamped(importedProfile.rewardTokens, to: 0...maximumImportedRewardTokens)
-            profile.penaltyDebt = clamped(importedProfile.penaltyDebt, to: 0...5)
-            profile.currentTrainingIndex = min(max(importedProfile.currentTrainingIndex, 1), 11)
-            profile.disciplineModifier = min(max(importedProfile.disciplineModifier ?? 1.0, 0.6), 1.0)
-            if profiles.isEmpty {
-                modelContext.insert(profile)
-            }
-        }
-
-        var exerciseProgressByKey: [String: ExerciseProgress] = [:]
-        for progress in exerciseProgress {
-            let key = ProgressionService.exerciseProgressKey(for: progress.exerciseName)
-            exerciseProgressByKey[key] = exerciseProgressByKey[key] ?? progress
-        }
-
-        var importedExerciseCount = 0
-        for importedExercise in payload.exercises {
-            let importedKey = ProgressionService.exerciseProgressKey(for: importedExercise.exerciseName)
-            let existingProgress = exerciseProgressByKey[importedKey]
-            let progress = existingProgress
-                ?? ExerciseProgress(exerciseName: ProgressionService.canonicalExerciseName(for: importedExercise.exerciseName))
-            progress.exerciseXP = clamped(importedExercise.exerciseXP, to: 0...maximumImportedProgressXP)
-            progress.rankCode = ProgressionService.masteryRank(for: progress.exerciseXP)
-            progress.bestWeightValue = sanitizedMetric(importedExercise.bestWeightValue, maximum: 100_000)
-            progress.bestReps = sanitizedOptionalCount(importedExercise.bestReps, maximum: 1_000_000)
-            progress.bestDurationSeconds = sanitizedOptionalCount(importedExercise.bestDurationSeconds, maximum: 1_000_000)
-            progress.bestVolume = sanitizedMetric(importedExercise.bestVolume, maximum: 1_000_000_000_000)
-            progress.suggestedNextWeightValue = sanitizedMetric(importedExercise.suggestedNextWeightValue, maximum: 100_000)
-            progress.suggestedNextWeightText = importedExercise.suggestedNextWeightText
-            progress.lastUsedWeightValue = sanitizedMetric(importedExercise.lastUsedWeightValue, maximum: 100_000)
-            progress.bestCompletedSets = clamped(importedExercise.bestCompletedSets, to: 0...maximumImportedCount)
-            progress.extraSetStreak = clamped(importedExercise.extraSetStreak, to: 0...maximumImportedCount)
-            progress.lastProgressionReason = importedExercise.lastProgressionReason
-            progress.lastCompletedSets = clamped(
-                importedExercise.lastCompletedSets ?? progress.lastCompletedSets,
-                to: 0...maximumImportedCount
-            )
-            progress.completionsCount = clamped(
-                importedExercise.completionsCount ?? progress.completionsCount,
-                to: 0...maximumImportedCount
-            )
-            progress.lastCompletedAt = importedExercise.lastCompletedAt ?? progress.lastCompletedAt
-            if existingProgress == nil {
-                modelContext.insert(progress)
-                exerciseProgressByKey[importedKey] = progress
-            }
-            importedExerciseCount += 1
-        }
-
-        var cardioProgressByType: [String: CardioProgress] = [:]
-        for progress in cardioProgress {
-            let key = normalizedCardioType(progress.cardioType)
-            cardioProgressByType[key] = cardioProgressByType[key] ?? progress
-        }
-
-        var importedCardioProgressCount = 0
-        for importedCardio in payload.cardio {
-            let importedKey = normalizedCardioType(importedCardio.cardioType)
-            let existingProgress = cardioProgressByType[importedKey]
-            let progress = existingProgress ?? CardioProgress(cardioType: importedKey)
-            progress.cardioType = importedKey
-            progress.cardioXP = clamped(importedCardio.cardioXP, to: 0...maximumImportedProgressXP)
-            progress.rankCode = ProgressionService.masteryRank(for: progress.cardioXP)
-            progress.bestDistanceKm = sanitizedMetric(importedCardio.bestDistanceKm, maximum: 1_000)
-            progress.bestDurationMinutes = sanitizedOptionalCount(importedCardio.bestDurationMinutes, maximum: 100_000)
-            progress.bestAverageSpeedKmh = sanitizedMetric(importedCardio.bestAverageSpeedKmh, maximum: 1_000)
-            progress.bestPaceSecondsPerKm = sanitizedOptionalCount(importedCardio.bestPaceSecondsPerKm, maximum: 1_000_000)
-            progress.bestAscentMeters = sanitizedMetric(importedCardio.bestAscentMeters, maximum: 1_000_000)
-            progress.bestEffortDistanceKm = sanitizedMetric(importedCardio.bestEffortDistanceKm, maximum: 10_000)
-            progress.completionsCount = clamped(importedCardio.completionsCount, to: 0...maximumImportedCount)
-            progress.bestWeeklySessions = sanitizedOptionalCount(
-                importedCardio.bestWeeklySessions ?? progress.bestWeeklySessions,
-                maximum: maximumImportedCount
-            )
-            progress.lastCompletedAt = importedCardio.lastCompletedAt ?? progress.lastCompletedAt
-            if existingProgress == nil {
-                modelContext.insert(progress)
-                cardioProgressByType[importedKey] = progress
-            }
-            importedCardioProgressCount += 1
-        }
+        let snapshot = importProgressSnapshot(
+            payload,
+            profiles: profiles,
+            exerciseProgress: exerciseProgress,
+            cardioProgress: cardioProgress,
+            modelContext: modelContext
+        )
 
         var importedTrainingCount = 0
         for item in payload.trainingCompletions {
@@ -664,11 +559,11 @@ enum ProgressExportService {
             )
             completion.trainingProtocol = protocolModel
             completion.completedAt = item.completedAt
-            completion.totalXPEarned = clamped(item.totalXPEarned, to: 0...maximumImportedProgressXP)
-            completion.baseXPEarned = clamped(item.baseXPEarned, to: 0...maximumImportedProgressXP)
-            completion.exerciseXPEarned = clamped(item.exerciseXPEarned, to: 0...maximumImportedProgressXP)
-            completion.progressionBonusXPEarned = clamped(item.progressionBonusXPEarned, to: 0...maximumImportedProgressXP)
-            completion.rewardTokensEarned = clamped(item.rewardTokensEarned, to: 0...maximumImportedRewardTokens)
+            completion.totalXPEarned = clamped(item.totalXPEarned, to: 0 ... maximumImportedProgressXP)
+            completion.baseXPEarned = clamped(item.baseXPEarned, to: 0 ... maximumImportedProgressXP)
+            completion.exerciseXPEarned = clamped(item.exerciseXPEarned, to: 0 ... maximumImportedProgressXP)
+            completion.progressionBonusXPEarned = clamped(item.progressionBonusXPEarned, to: 0 ... maximumImportedProgressXP)
+            completion.rewardTokensEarned = clamped(item.rewardTokensEarned, to: 0 ... maximumImportedRewardTokens)
             completion.notes = item.notes
             completion.wasPerfectCompletion = item.wasPerfectCompletion
             completion.isReverted = item.isReverted
@@ -700,7 +595,7 @@ enum ProgressExportService {
             )
             log.trainingCompletion = completion
             log.exerciseName = ProgressionService.canonicalExerciseName(for: item.exerciseName)
-            log.setNumber = clamped(item.setNumber, to: 1...maximumImportedCount)
+            log.setNumber = clamped(item.setNumber, to: 1 ... maximumImportedCount)
             log.actualWeightValue = sanitizedMetric(item.actualWeightValue, maximum: 100_000)
             log.actualWeightText = item.actualWeightText
             log.actualReps = sanitizedOptionalCount(item.actualReps, maximum: 1_000_000)
@@ -709,7 +604,7 @@ enum ProgressExportService {
             log.isExtraSet = item.isExtraSet
             log.causedWeightIncrease = item.causedWeightIncrease
             log.pointsEarned = sanitizedMetric(item.pointsEarned, maximum: 1_000_000) ?? 0
-            log.xpEarned = clamped(item.xpEarned, to: 0...maximumImportedProgressXP)
+            log.xpEarned = clamped(item.xpEarned, to: 0 ... maximumImportedProgressXP)
             if !setLogs.contains(where: { $0.id == item.id }) {
                 modelContext.insert(log)
             }
@@ -729,20 +624,20 @@ enum ProgressExportService {
             )
             session.completedAt = item.completedAt
             session.cardioType = normalizedCardioType(item.cardioType)
-            session.durationMinutes = clamped(item.durationMinutes, to: 0...100_000)
-            session.distanceKm = sanitizedMetric(item.distanceKm, maximum: 1_000)
-            session.averageSpeedKmh = sanitizedMetric(item.averageSpeedKmh, maximum: 1_000)
+            session.durationMinutes = clamped(item.durationMinutes, to: 0 ... 100_000)
+            session.distanceKm = sanitizedMetric(item.distanceKm, maximum: 1000)
+            session.averageSpeedKmh = sanitizedMetric(item.averageSpeedKmh, maximum: 1000)
             session.averagePaceSecondsPerKm = sanitizedOptionalCount(item.averagePaceSecondsPerKm, maximum: 1_000_000)
             session.incline = sanitizedMetric(item.incline, maximum: 100)
             session.calories = sanitizedMetric(item.calories, maximum: 1_000_000)
-            session.averageHeartRateBPM = item.averageHeartRateBPM.map { clamped($0, to: 0...400) }
+            session.averageHeartRateBPM = item.averageHeartRateBPM.map { clamped($0, to: 0 ... 400) }
             session.totalAscentMeters = sanitizedMetric(item.totalAscentMeters, maximum: 1_000_000)
-            session.perceivedEffortRPE = item.perceivedEffortRPE.map { clamped($0, to: 1...10) }
+            session.perceivedEffortRPE = item.perceivedEffortRPE.map { clamped($0, to: 1 ... 10) }
             session.notes = item.notes
-            session.xpEarned = clamped(item.xpEarned, to: 0...maximumImportedProgressXP)
-            session.progressionBonusXPEarned = clamped(item.progressionBonusXPEarned, to: 0...maximumImportedProgressXP)
-            session.masteryXPEarned = clamped(item.masteryXPEarned, to: 0...maximumImportedProgressXP)
-            session.scoringVersion = clamped(item.scoringVersion, to: 1...ProgressionService.currentCardioScoringVersion)
+            session.xpEarned = clamped(item.xpEarned, to: 0 ... maximumImportedProgressXP)
+            session.progressionBonusXPEarned = clamped(item.progressionBonusXPEarned, to: 0 ... maximumImportedProgressXP)
+            session.masteryXPEarned = clamped(item.masteryXPEarned, to: 0 ... maximumImportedProgressXP)
+            session.scoringVersion = clamped(item.scoringVersion, to: 1 ... ProgressionService.currentCardioScoringVersion)
             session.countedTowardMandatoryWeeklyTarget = item.countedTowardMandatoryWeeklyTarget
             session.isReverted = item.isReverted
             session.revertedAt = item.revertedAt
@@ -767,8 +662,8 @@ enum ProgressExportService {
             completion.dailyQuest = quest
             completion.completedAt = item.completedAt
             completion.actualValue = sanitizedMetric(item.actualValue, maximum: 1_000_000_000)
-            completion.xpEarned = clamped(item.xpEarned, to: 0...maximumImportedProgressXP)
-            completion.tokenEarned = clamped(item.tokenEarned, to: 0...maximumImportedRewardTokens)
+            completion.xpEarned = clamped(item.xpEarned, to: 0 ... maximumImportedProgressXP)
+            completion.tokenEarned = clamped(item.tokenEarned, to: 0 ... maximumImportedRewardTokens)
             completion.isReverted = item.isReverted
             completion.revertedAt = item.revertedAt
             if !questCompletions.contains(where: { $0.id == item.id }) {
@@ -794,8 +689,8 @@ enum ProgressExportService {
             penalty.reportedDate = item.reportedDate
             penalty.reason = item.reason
             penalty.penaltyType = item.penaltyType
-            penalty.xpPenalty = clamped(item.xpPenalty, to: -maximumImportedProgressXP...0)
-            penalty.penaltyDebtAdded = clamped(item.penaltyDebtAdded, to: 0...5)
+            penalty.xpPenalty = clamped(item.xpPenalty, to: -maximumImportedProgressXP ... 0)
+            penalty.penaltyDebtAdded = clamped(item.penaltyDebtAdded, to: 0 ... 5)
             penalty.createdAt = item.createdAt
             penalty.resolvedAt = item.resolvedAt
             penalty.isReverted = item.isReverted
@@ -818,7 +713,7 @@ enum ProgressExportService {
             )
             redemption.rewardTitle = item.rewardTitle
             redemption.redeemedAt = item.redeemedAt
-            redemption.costTokens = clamped(item.costTokens, to: 0...maximumImportedRewardTokens)
+            redemption.costTokens = clamped(item.costTokens, to: 0 ... maximumImportedRewardTokens)
             redemption.isReverted = item.isReverted
             redemption.revertedAt = item.revertedAt
             if !rewardRedemptions.contains(where: { $0.id == item.id }) {
@@ -842,7 +737,7 @@ enum ProgressExportService {
                 createdAt: item.createdAt
             )
             entry.title = item.title
-            entry.calories = clamped(item.calories, to: 0...1_000_000)
+            entry.calories = clamped(item.calories, to: 0 ... 1_000_000)
             entry.protein = sanitizedMetric(item.protein, maximum: 100_000) ?? 0
             entry.fat = sanitizedMetric(item.fat, maximum: 100_000) ?? 0
             entry.carbs = sanitizedMetric(item.carbs, maximum: 100_000) ?? 0
@@ -858,7 +753,7 @@ enum ProgressExportService {
 
         for item in payload.nutritionGoals {
             let goal = nutritionGoals.first { $0.id == item.id } ?? nutritionGoals.first ?? NutritionGoal(id: item.id)
-            goal.dailyCalories = clamped(item.dailyCalories, to: 0...1_000_000)
+            goal.dailyCalories = clamped(item.dailyCalories, to: 0 ... 1_000_000)
             goal.dailyProtein = sanitizedMetric(item.dailyProtein, maximum: 100_000) ?? 0
             goal.dailyFat = sanitizedMetric(item.dailyFat, maximum: 100_000) ?? 0
             goal.dailyCarbs = sanitizedMetric(item.dailyCarbs, maximum: 100_000) ?? 0
@@ -896,8 +791,8 @@ enum ProgressExportService {
             log.isReverted = item.isReverted ?? false
             log.revertedAt = item.revertedAt
             log.reversalOfLogID = item.reversalOfLogID
-            log.xpDelta = clamped(item.xpDelta, to: -maximumImportedProgressXP...maximumImportedProgressXP)
-            log.tokenDelta = clamped(item.tokenDelta, to: -maximumImportedRewardTokens...maximumImportedRewardTokens)
+            log.xpDelta = clamped(item.xpDelta, to: -maximumImportedProgressXP ... maximumImportedProgressXP)
+            log.tokenDelta = clamped(item.tokenDelta, to: -maximumImportedRewardTokens ... maximumImportedRewardTokens)
             log.createdAt = item.createdAt ?? item.date
             if existing == nil {
                 modelContext.insert(log)
@@ -927,8 +822,8 @@ enum ProgressExportService {
         }
 
         return ProgressImportSummary(
-            importedExercises: importedExerciseCount,
-            importedCardioProgress: importedCardioProgressCount,
+            importedExercises: snapshot.exercises,
+            importedCardioProgress: snapshot.cardio,
             importedActivities: importedActivityCount,
             importedTrainingCompletions: importedTrainingCount,
             importedSetLogs: importedSetLogCount,
@@ -938,6 +833,107 @@ enum ProgressExportService {
             importedRewardRedemptions: importedRewardCount,
             importedFoodEntries: importedFoodCount
         )
+    }
+
+    private static func importProgressSnapshot(
+        _ payload: Payload,
+        profiles: [UserProfile],
+        exerciseProgress: [ExerciseProgress],
+        cardioProgress: [CardioProgress],
+        modelContext: ModelContext
+    ) -> (exercises: Int, cardio: Int) {
+        if let importedProfile = payload.profile {
+            let profile = profiles.sorted { $0.createdAt < $1.createdAt }.first ?? UserProfile()
+            profile.level = clamped(importedProfile.level, to: 1 ... maximumImportedLevel)
+            profile.currentXP = clamped(
+                importedProfile.currentXP,
+                to: 0 ... max(0, ProgressionService.xpNeeded(for: profile.level) - 1)
+            )
+            profile.totalXP = clamped(importedProfile.totalXP, to: 0 ... maximumImportedProgressXP)
+            profile.rankCode = ProgressionService.rankCode(for: profile.level)
+            profile.rewardTokens = clamped(importedProfile.rewardTokens, to: 0 ... maximumImportedRewardTokens)
+            profile.penaltyDebt = clamped(importedProfile.penaltyDebt, to: 0 ... 5)
+            profile.currentTrainingIndex = min(max(importedProfile.currentTrainingIndex, 1), 11)
+            profile.disciplineModifier = min(max(importedProfile.disciplineModifier ?? 1.0, 0.6), 1.0)
+            if profiles.isEmpty {
+                modelContext.insert(profile)
+            }
+        }
+
+        var exerciseProgressByKey: [String: ExerciseProgress] = [:]
+        for progress in exerciseProgress {
+            let key = ProgressionService.exerciseProgressKey(for: progress.exerciseName)
+            exerciseProgressByKey[key] = exerciseProgressByKey[key] ?? progress
+        }
+
+        var importedExerciseCount = 0
+        for importedExercise in payload.exercises {
+            let importedKey = ProgressionService.exerciseProgressKey(for: importedExercise.exerciseName)
+            let existingProgress = exerciseProgressByKey[importedKey]
+            let progress = existingProgress
+                ?? ExerciseProgress(exerciseName: ProgressionService.canonicalExerciseName(for: importedExercise.exerciseName))
+            progress.exerciseXP = clamped(importedExercise.exerciseXP, to: 0 ... maximumImportedProgressXP)
+            progress.rankCode = ProgressionService.masteryRank(for: progress.exerciseXP)
+            progress.bestWeightValue = sanitizedMetric(importedExercise.bestWeightValue, maximum: 100_000)
+            progress.bestReps = sanitizedOptionalCount(importedExercise.bestReps, maximum: 1_000_000)
+            progress.bestDurationSeconds = sanitizedOptionalCount(importedExercise.bestDurationSeconds, maximum: 1_000_000)
+            progress.bestVolume = sanitizedMetric(importedExercise.bestVolume, maximum: 1_000_000_000_000)
+            progress.suggestedNextWeightValue = sanitizedMetric(importedExercise.suggestedNextWeightValue, maximum: 100_000)
+            progress.suggestedNextWeightText = importedExercise.suggestedNextWeightText
+            progress.lastUsedWeightValue = sanitizedMetric(importedExercise.lastUsedWeightValue, maximum: 100_000)
+            progress.bestCompletedSets = clamped(importedExercise.bestCompletedSets, to: 0 ... maximumImportedCount)
+            progress.extraSetStreak = clamped(importedExercise.extraSetStreak, to: 0 ... maximumImportedCount)
+            progress.lastProgressionReason = importedExercise.lastProgressionReason
+            progress.lastCompletedSets = clamped(
+                importedExercise.lastCompletedSets ?? progress.lastCompletedSets,
+                to: 0 ... maximumImportedCount
+            )
+            progress.completionsCount = clamped(
+                importedExercise.completionsCount ?? progress.completionsCount,
+                to: 0 ... maximumImportedCount
+            )
+            progress.lastCompletedAt = importedExercise.lastCompletedAt ?? progress.lastCompletedAt
+            if existingProgress == nil {
+                modelContext.insert(progress)
+                exerciseProgressByKey[importedKey] = progress
+            }
+            importedExerciseCount += 1
+        }
+
+        var cardioProgressByType: [String: CardioProgress] = [:]
+        for progress in cardioProgress {
+            let key = normalizedCardioType(progress.cardioType)
+            cardioProgressByType[key] = cardioProgressByType[key] ?? progress
+        }
+
+        var importedCardioProgressCount = 0
+        for importedCardio in payload.cardio {
+            let importedKey = normalizedCardioType(importedCardio.cardioType)
+            let existingProgress = cardioProgressByType[importedKey]
+            let progress = existingProgress ?? CardioProgress(cardioType: importedKey)
+            progress.cardioType = importedKey
+            progress.cardioXP = clamped(importedCardio.cardioXP, to: 0 ... maximumImportedProgressXP)
+            progress.rankCode = ProgressionService.masteryRank(for: progress.cardioXP)
+            progress.bestDistanceKm = sanitizedMetric(importedCardio.bestDistanceKm, maximum: 1000)
+            progress.bestDurationMinutes = sanitizedOptionalCount(importedCardio.bestDurationMinutes, maximum: 100_000)
+            progress.bestAverageSpeedKmh = sanitizedMetric(importedCardio.bestAverageSpeedKmh, maximum: 1000)
+            progress.bestPaceSecondsPerKm = sanitizedOptionalCount(importedCardio.bestPaceSecondsPerKm, maximum: 1_000_000)
+            progress.bestAscentMeters = sanitizedMetric(importedCardio.bestAscentMeters, maximum: 1_000_000)
+            progress.bestEffortDistanceKm = sanitizedMetric(importedCardio.bestEffortDistanceKm, maximum: 10000)
+            progress.completionsCount = clamped(importedCardio.completionsCount, to: 0 ... maximumImportedCount)
+            progress.bestWeeklySessions = sanitizedOptionalCount(
+                importedCardio.bestWeeklySessions ?? progress.bestWeeklySessions,
+                maximum: maximumImportedCount
+            )
+            progress.lastCompletedAt = importedCardio.lastCompletedAt ?? progress.lastCompletedAt
+            if existingProgress == nil {
+                modelContext.insert(progress)
+                cardioProgressByType[importedKey] = progress
+            }
+            importedCardioProgressCount += 1
+        }
+
+        return (importedExerciseCount, importedCardioProgressCount)
     }
 
     private static func fetchFirstProfile(modelContext: ModelContext) throws -> UserProfile? {
@@ -955,7 +951,7 @@ enum ProgressExportService {
     }
 
     private static func sanitizedOptionalCount(_ value: Int?, maximum: Int) -> Int? {
-        value.map { clamped($0, to: 0...maximum) }
+        value.map { clamped($0, to: 0 ... maximum) }
     }
 
     private static func sanitizedMetric(_ value: Double?, maximum: Double) -> Double? {

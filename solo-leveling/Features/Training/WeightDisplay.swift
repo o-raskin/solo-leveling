@@ -14,7 +14,7 @@ enum WeightDisplay {
     /// Training volume (weight × reps): "3,276 kg", or tonnes from 10 t upward.
     static func volume(_ kilograms: Double) -> String {
         let value = max(kilograms, 0)
-        if value >= 10_000 {
+        if value >= 10000 {
             return String(format: "%.1f t", value / 1000)
         }
         return "\(Int(value.rounded()).formatted()) kg"
