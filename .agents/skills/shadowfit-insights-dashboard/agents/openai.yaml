@@ -1,0 +1,3 @@
+display_name: ShadowFit Insights
+short_description: Protect dashboard summaries, rank blocks, weekly progress, and insight performance.
+default_prompt: Use ShadowFit insights dashboard to inspect dashboard data sources, weekly summaries, rank routing, and performance risks.

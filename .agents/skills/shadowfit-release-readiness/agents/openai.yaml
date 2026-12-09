@@ -1,0 +1,3 @@
+display_name: ShadowFit Release
+short_description: Check archive, versioning, privacy, capabilities, and shipping readiness.
+default_prompt: Use ShadowFit release readiness to inspect release metadata, privacy, migration risk, capabilities, and archive assumptions.

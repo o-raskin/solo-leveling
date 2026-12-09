@@ -50,12 +50,19 @@ enum SeedDataService {
             Reward(title: "Cheat Meal", description: "Cash in for a planned meal off the standard plan.", costTokens: 5, category: "Food"),
             Reward(title: "Coffee Shop Session", description: "Take your next focus block to a favorite cafe.", costTokens: 3, category: "Lifestyle"),
             Reward(title: "Desired Purchase Fund", description: "Put progress toward something you have wanted.", costTokens: 10, category: "Shopping"),
-            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 15, category: "Travel"),
+            Reward(title: "Travel Fund Contribution", description: "Convert discipline into a future trip deposit.", costTokens: 75, category: "Travel"),
             Reward(title: "Buy Game", description: "Trade discipline for a game purchase.", costTokens: 15, category: "Entertainment")
         ]
 
-        for desiredReward in desiredRewards where !activeRewards.contains(where: { $0.title == desiredReward.title }) {
-            modelContext.insert(desiredReward)
+        for desiredReward in desiredRewards {
+            if let existingReward = activeRewards.first(where: { $0.title == desiredReward.title }) {
+                existingReward.rewardDescription = desiredReward.rewardDescription
+                existingReward.costTokens = desiredReward.costTokens
+                existingReward.category = desiredReward.category
+                existingReward.isActive = desiredReward.isActive
+            } else {
+                modelContext.insert(desiredReward)
+            }
         }
     }
 }

@@ -1,0 +1,3 @@
+display_name: ShadowFit Ledger
+short_description: Protect XP, rank, tokens, rollback, replay, and progression invariants.
+default_prompt: Use ShadowFit progression ledger to inspect progression writes, replay paths, rollback behavior, and required regression tests.

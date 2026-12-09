@@ -1,0 +1,3 @@
+display_name: ShadowFit Quests
+short_description: Guard quest cadence, grouping, automatic completions, and quest seeds.
+default_prompt: Use ShadowFit quest system to inspect daily/weekly quests, grouping, scheduled training completion, and quest tests.

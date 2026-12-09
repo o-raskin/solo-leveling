@@ -1,0 +1,14 @@
+--indent 4
+--linebreaks lf
+--semicolons never
+--trimwhitespace always
+--header ignore
+--swiftversion 5.9
+--exclude solo-leveling/Assets.xcassets
+--exclude solo-leveling/Preview Content
+--exclude solo-leveling/Components
+--exclude solo-leveling/Design
+--exclude solo-leveling/Models
+--exclude solo-leveling/Services
+--exclude solo-leveling/Views
+

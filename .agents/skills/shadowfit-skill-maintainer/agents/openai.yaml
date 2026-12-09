@@ -1,0 +1,3 @@
+display_name: ShadowFit Skills
+short_description: Maintain repo-local Codex skills with concise triggers and validation.
+default_prompt: Use ShadowFit skill maintainer to create, update, validate, or prune repo-local skills.

@@ -1,0 +1,3 @@
+display_name: ShadowFit Persistence
+short_description: Guard SwiftData schema, seed data, export/import, reset, and file access.
+default_prompt: Use ShadowFit SwiftData persistence to review schema, seed, export/import compatibility, and persistence tests.

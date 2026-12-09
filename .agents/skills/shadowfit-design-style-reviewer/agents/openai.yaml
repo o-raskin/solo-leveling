@@ -1,0 +1,3 @@
+display_name: ShadowFit Design Review
+short_description: Review SwiftUI screens for visual consistency, layout, accessibility, and app-style regressions.
+default_prompt: Use ShadowFit design/style reviewer to audit UI changes against the app visual language, interaction rules, accessibility expectations, and validation needs.

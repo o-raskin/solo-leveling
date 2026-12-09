@@ -1,0 +1,3 @@
+display_name: ShadowFit UI Tests
+short_description: Build stable UI automation for navigation, sheets, gestures, and file flows.
+default_prompt: Use ShadowFit UI regression automation to inspect UI test hooks, critical flows, and RUN_UI_TESTS validation.

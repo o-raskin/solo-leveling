@@ -1,32 +1,14 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct solo_levelingApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            UserProfile.self,
-            TrainingProtocol.self,
-            TrainingExercise.self,
-            ExerciseProgress.self,
-            TrainingCompletion.self,
-            ExerciseSetLog.self,
-            CardioProtocol.self,
-            CardioSession.self,
-            CardioProgress.self,
-            DailyQuest.self,
-            DailyQuestCompletion.self,
-            PenaltyReport.self,
-            ActivityLog.self,
-            Reward.self,
-            RewardRedemption.self,
-            FoodEntry.self,
-            NutritionGoal.self
-        ])
-        let modelConfiguration = ModelConfiguration("ShadowFitTrainingV2", schema: schema, isStoredInMemoryOnly: false)
+    private let notificationDelegate = NotificationPresentationDelegate()
 
+    var sharedModelContainer: ModelContainer = {
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ShadowFitModelContainerFactory.make()
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
@@ -37,5 +19,9 @@ struct solo_levelingApp: App {
             ContentView()
         }
         .modelContainer(sharedModelContainer)
+    }
+
+    init() {
+        UNUserNotificationCenter.current().delegate = notificationDelegate
     }
 }

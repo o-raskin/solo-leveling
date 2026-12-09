@@ -1,0 +1,3 @@
+display_name: ShadowFit Quality
+short_description: Run broad quality, target membership, lint-style, and pre-merge checks.
+default_prompt: Use ShadowFit quality gates to inspect diffs, target membership, static smells, and required validation.

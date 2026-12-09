@@ -1,0 +1,3 @@
+display_name: ShadowFit Profile
+short_description: Guard profile state, rank display, goals, reset, and account-level data.
+default_prompt: Use ShadowFit profile goals to inspect profile fields, rank consistency, reset/import, and tests.

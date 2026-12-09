@@ -1,0 +1,40 @@
+included:
+  - solo-leveling/AppCore
+  - solo-leveling/Data
+  - solo-leveling/DesignSystem
+  - solo-leveling/Domain
+  - solo-leveling/ContentView.swift
+  - solo-leveling/Item.swift
+  - solo-leveling/solo_levelingApp.swift
+  - solo-levelingTests
+  - solo-levelingUITests
+  - RestTimerLiveActivityExtension
+  - Shared
+
+excluded:
+  - .git
+  - DerivedData
+  - solo-leveling/Assets.xcassets
+  - solo-leveling/Preview Content
+  - solo-leveling/Components
+  - solo-leveling/Design
+  - solo-leveling/Models
+  - solo-leveling/Services
+  - solo-leveling/Views
+
+disabled_rules:
+  - file_length
+  - function_body_length
+  - type_body_length
+  - identifier_name
+  - line_length
+  - nesting
+  - todo
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - sorted_imports
+
+reporter: github-actions-logging
+

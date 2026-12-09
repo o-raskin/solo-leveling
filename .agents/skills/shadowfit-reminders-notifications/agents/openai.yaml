@@ -1,0 +1,3 @@
+display_name: ShadowFit Reminders
+short_description: Guard local reminders, rest timer notifications, permissions, and scheduling.
+default_prompt: Use ShadowFit reminders notifications to inspect local notification state, scheduling, cancellation, and tests.

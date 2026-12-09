@@ -6,7 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		10429EB42FCF4971009C2E6C /* RestTimerLiveActivityExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10429EB72FCF4971009C2E6C /* RestTimerLiveActivityExtension.swift */; };
+		10429EB52FCF4971009C2E6C /* RestTimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10429EB32FCF4971009C2E6C /* RestTimerActivityAttributes.swift */; };
+		10429EB62FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 10429EB82FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		10429EC22FCF4971009C2E6C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 10D525332FC770D70097DF45 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 10429EBE2FCF4971009C2E6C;
+			remoteInfo = RestTimerLiveActivityExtension;
+		};
 		10D5254B2FC770D80097DF45 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 10D525332FC770D70097DF45 /* Project object */;
@@ -23,7 +36,25 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		10429EC42FCF4971009C2E6C /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				10429EB62FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		10429EB32FCF4971009C2E6C /* RestTimerActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerActivityAttributes.swift; sourceTree = "<group>"; };
+		10429EB72FCF4971009C2E6C /* RestTimerLiveActivityExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerLiveActivityExtension.swift; sourceTree = "<group>"; };
+		10429EB82FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RestTimerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		10429EB92FCF4971009C2E6C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		10D5253B2FC770D70097DF45 /* solo-leveling.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "solo-leveling.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		10D5254A2FC770D80097DF45 /* solo-levelingTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "solo-levelingTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		10D525542FC770D80097DF45 /* solo-levelingUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "solo-levelingUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -88,6 +119,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		10429EBC2FCF4971009C2E6C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		10D525382FC770D70097DF45 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -112,13 +150,32 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		10429EB22FCF496B009C2E6C /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				10429EB32FCF4971009C2E6C /* RestTimerActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		10429EBA2FCF4971009C2E6C /* RestTimerLiveActivityExtension */ = {
+			isa = PBXGroup;
+			children = (
+				10429EB72FCF4971009C2E6C /* RestTimerLiveActivityExtension.swift */,
+				10429EB92FCF4971009C2E6C /* Info.plist */,
+			);
+			path = RestTimerLiveActivityExtension;
+			sourceTree = "<group>";
+		};
 		10D525322FC770D70097DF45 = {
 			isa = PBXGroup;
 			children = (
 				10D5253D2FC770D70097DF45 /* solo-leveling */,
 				10D5254D2FC770D80097DF45 /* solo-levelingTests */,
 				10D525572FC770D80097DF45 /* solo-levelingUITests */,
+				10429EBA2FCF4971009C2E6C /* RestTimerLiveActivityExtension */,
 				10D5253C2FC770D70097DF45 /* Products */,
+				10429EB22FCF496B009C2E6C /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
@@ -128,6 +185,7 @@
 				10D5253B2FC770D70097DF45 /* solo-leveling.app */,
 				10D5254A2FC770D80097DF45 /* solo-levelingTests.xctest */,
 				10D525542FC770D80097DF45 /* solo-levelingUITests.xctest */,
+				10429EB82FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -135,6 +193,25 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		10429EBE2FCF4971009C2E6C /* RestTimerLiveActivityExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10429EBF2FCF4971009C2E6C /* Build configuration list for PBXNativeTarget "RestTimerLiveActivityExtension" */;
+			buildPhases = (
+				10429EBB2FCF4971009C2E6C /* Sources */,
+				10429EBC2FCF4971009C2E6C /* Frameworks */,
+				10429EBD2FCF4971009C2E6C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RestTimerLiveActivityExtension;
+			packageProductDependencies = (
+			);
+			productName = RestTimerLiveActivityExtension;
+			productReference = 10429EB82FCF4971009C2E6C /* RestTimerLiveActivityExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		10D5253A2FC770D70097DF45 /* solo-leveling */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 10D5255E2FC770D80097DF45 /* Build configuration list for PBXNativeTarget "solo-leveling" */;
@@ -142,10 +219,12 @@
 				10D525372FC770D70097DF45 /* Sources */,
 				10D525382FC770D70097DF45 /* Frameworks */,
 				10D525392FC770D70097DF45 /* Resources */,
+				10429EC42FCF4971009C2E6C /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				10429EC32FCF4971009C2E6C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				10D5253D2FC770D70097DF45 /* solo-leveling */,
@@ -213,6 +292,9 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					10429EBE2FCF4971009C2E6C = {
+						CreatedOnToolsVersion = 26.3;
+					};
 					10D5253A2FC770D70097DF45 = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -243,11 +325,19 @@
 				10D5253A2FC770D70097DF45 /* solo-leveling */,
 				10D525492FC770D80097DF45 /* solo-levelingTests */,
 				10D525532FC770D80097DF45 /* solo-levelingUITests */,
+				10429EBE2FCF4971009C2E6C /* RestTimerLiveActivityExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		10429EBD2FCF4971009C2E6C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		10D525392FC770D70097DF45 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -272,6 +362,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		10429EBB2FCF4971009C2E6C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10429EB42FCF4971009C2E6C /* RestTimerLiveActivityExtension.swift in Sources */,
+				10429EB52FCF4971009C2E6C /* RestTimerActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		10D525372FC770D70097DF45 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -296,6 +395,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		10429EC32FCF4971009C2E6C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 10429EBE2FCF4971009C2E6C /* RestTimerLiveActivityExtension */;
+			targetProxy = 10429EC22FCF4971009C2E6C /* PBXContainerItemProxy */;
+		};
 		10D5254C2FC770D80097DF45 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 10D5253A2FC770D70097DF45 /* solo-leveling */;
@@ -309,6 +413,64 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		10429EC02FCF4971009C2E6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = B24WKCLNM7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RestTimerLiveActivityExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.olegraskin.solo-leveling.RestTimerLiveActivityExtension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		10429EC12FCF4971009C2E6C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = B24WKCLNM7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RestTimerLiveActivityExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.olegraskin.solo-leveling.RestTimerLiveActivityExtension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		10D5255C2FC770D80097DF45 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -439,10 +601,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Solo Leveling";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchBackground;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -473,10 +635,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Solo Leveling";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchBackground;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -583,6 +745,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		10429EBF2FCF4971009C2E6C /* Build configuration list for PBXNativeTarget "RestTimerLiveActivityExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10429EC02FCF4971009C2E6C /* Debug */,
+				10429EC12FCF4971009C2E6C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		10D525362FC770D70097DF45 /* Build configuration list for PBXProject "solo-leveling" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

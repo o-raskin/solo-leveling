@@ -1,0 +1,3 @@
+display_name: ShadowFit Performance
+short_description: Review SwiftUI, SwiftData, scrolling, animation, launch, and memory risks.
+default_prompt: Use ShadowFit performance to inspect body recomputation, data growth, fetch scope, animations, and validation.

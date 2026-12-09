@@ -1,0 +1,3 @@
+display_name: ShadowFit Handoff
+short_description: Verify subagent results before integration.
+default_prompt: Use ShadowFit agent handoff verifier to check worker scope, active files, coupled risks, and validation needs.

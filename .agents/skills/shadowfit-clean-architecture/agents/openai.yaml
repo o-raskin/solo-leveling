@@ -1,0 +1,3 @@
+display_name: ShadowFit Architecture
+short_description: Guide safe modularization, target membership, and interview-quality structure.
+default_prompt: Use ShadowFit clean architecture to plan safe extraction, target membership, behavior tests, and subsystem boundaries.

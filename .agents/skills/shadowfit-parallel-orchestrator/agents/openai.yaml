@@ -1,0 +1,3 @@
+display_name: ShadowFit Parallel
+short_description: Coordinate explorers, workers, write scopes, handoffs, and final validation.
+default_prompt: Use ShadowFit parallel orchestrator to split work safely, assign read-only explorers or scoped workers, and own final integration.

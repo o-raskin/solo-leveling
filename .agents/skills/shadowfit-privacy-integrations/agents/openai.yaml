@@ -1,0 +1,3 @@
+display_name: ShadowFit Privacy
+short_description: Guard AI boundaries, permissions, integrations, privacy, and secrets.
+default_prompt: Use ShadowFit privacy integrations to inspect external data flows, permissions, API-key risks, and privacy tests.

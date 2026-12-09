@@ -1,0 +1,3 @@
+display_name: ShadowFit History
+short_description: Protect rollback, correction, reverted records, and history audit UX.
+default_prompt: Use ShadowFit history corrections to inspect history rows, rollback, correction snapshots, replay, and tests.
