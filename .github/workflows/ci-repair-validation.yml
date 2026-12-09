@@ -1,0 +1,55 @@
+name: CI repair validation
+
+on:
+  push:
+    branches: [ci/repair-validation]
+
+permissions:
+  contents: read
+
+jobs:
+  format-report:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install quality tools
+        run: brew install swiftformat swiftlint
+      - name: Apply repository formatting and automatic lint corrections
+        run: |
+          swiftformat --version
+          swiftlint version
+          swiftformat --config .swiftformat solo-leveling solo-levelingTests solo-levelingUITests RestTimerLiveActivityExtension Shared
+          swiftlint --fix --config .swiftlint.yml
+          swiftformat --config .swiftformat solo-leveling solo-levelingTests solo-levelingUITests RestTimerLiveActivityExtension Shared
+      - name: Print compressed patch for review
+        if: always()
+        run: |
+          git diff --check
+          echo CI_REPAIR_PATCH_BEGIN
+          git -c core.quotePath=false diff --no-ext-diff --binary | gzip -c | base64 | fold -w 100
+          echo CI_REPAIR_PATCH_END
+      - name: Check formatting
+        run: scripts/format_check.sh
+      - name: Check lint
+        if: always()
+        run: scripts/lint.sh
+
+  quest-and-export:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
+      - name: Run affected UI tests
+        run: |
+          xcodebuild test -project solo-leveling.xcodeproj -scheme solo-leveling \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
+            -parallel-testing-enabled NO \
+            -only-testing:solo-levelingUITests/solo_levelingUITests/testCompletingQuestFromBoardMarksItDone \
+            -only-testing:solo-levelingUITests/solo_levelingUITests/testExportProgressPresentsFileExporter

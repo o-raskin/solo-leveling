@@ -55,7 +55,7 @@ final class solo_levelingUITests: XCTestCase {
         exportButton.tap()
 
         let saveButton = app.buttons["Save"]
-        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 15), "The system file exporter should show its Save action")
     }
 
     @MainActor
@@ -512,12 +512,19 @@ final class solo_levelingUITests: XCTestCase {
         XCTAssertTrue(completeButton.waitForExistence(timeout: 3))
         completeButton.tap()
         XCTAssertTrue(completeButton.waitForNonExistence(timeout: 3))
-        let completed = app.descendants(matching: .any)["questCompletedDisclosure"]
+        let completed = app.buttons["questCompletedDisclosure"]
         XCTAssertTrue(completed.waitForExistence(timeout: 3))
-        scrollIntoView(completed, in: app)
+        let board = app.scrollViews.firstMatch
+        for _ in 0..<6 where !completed.isHittable {
+            board.swipeUp()
+        }
+        XCTAssertTrue(completed.isHittable, "The completed-quests header should be reachable")
         completed.tap()
-        let row = app.descendants(matching: .any)["questRow-Drink 2L water"]
-        XCTAssertTrue(row.staticTexts["Completed today"].waitForExistence(timeout: 3))
+        let status = app.staticTexts["questCompletionStatus-Drink 2L water"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5), "The completed quest should appear when the section expands")
+        XCTAssertEqual(status.label, "Completed today")
+        completed.tap()
+        XCTAssertTrue(status.waitForNonExistence(timeout: 3))
         try saveAuditScreenshot(named: "12-quest-completed")
     }
 

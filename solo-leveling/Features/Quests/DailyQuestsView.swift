@@ -162,17 +162,31 @@ struct DailyQuestsView: View {
     }
 
     private func completedSection(_ quests: [DailyQuest]) -> some View {
-        DisclosureGroup(isExpanded: $showCompleted) {
-            questRows(quests, isCompleted: true)
-        } label: {
-            Label("Completed quests (\(quests.count))", systemImage: "checkmark.circle")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+            Button {
+                showCompleted.toggle()
+            } label: {
+                HStack {
+                    Label("Completed quests (\(quests.count))", systemImage: "checkmark.circle")
+                        .font(.headline)
+                    Spacer(minLength: AppTheme.Spacing.s)
+                    Image(systemName: showCompleted ? "chevron.down" : "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
                 .foregroundStyle(AppTheme.success)
-                .frame(minHeight: 44, alignment: .leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showCompleted ? "Expanded" : "Collapsed")
+            .accessibilityIdentifier("questCompletedDisclosure")
+
+            if showCompleted {
+                questRows(quests, isCompleted: true)
+            }
         }
-        .tint(AppTheme.success)
         .hunterPanel(padding: AppTheme.Spacing.m)
-        .accessibilityIdentifier("questCompletedDisclosure")
     }
 
     private func questRows(_ quests: [DailyQuest], isCompleted: Bool) -> some View {
@@ -265,6 +279,7 @@ private struct QuestRow: View {
                         .font(.caption)
                         .foregroundStyle(AppTheme.success)
                         .padding(.bottom, AppTheme.Spacing.xs)
+                        .accessibilityIdentifier("questCompletionStatus-\(quest.title)")
                 }
             }
 
