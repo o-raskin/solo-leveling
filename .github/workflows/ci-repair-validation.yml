@@ -23,15 +23,36 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.2.app
           result="$RUNNER_TEMP/failed-results/SoloLeveling.xcresult"
-          dir="$RUNNER_TEMP/picker-attachments"
-          mkdir -p "$dir"
-          xcrun xcresulttool export attachments --path "$result" --output-path "$dir" --only-failures
-          ls -lh "$dir"
-          cat "$dir/manifest.json"
-          for image in "$dir"/*.png "$dir"/*.jpg "$dir"/*.jpeg; do
-            if [[ ! -f "$image" ]]; then continue; fi
-            sips -s format jpeg -s formatOptions 65 -Z 550 "$image" --out "$RUNNER_TEMP/view.jpg" >/dev/null
-            echo "PICKER_IMAGE_BEGIN ${image##*/}"
-            base64 < "$RUNNER_TEMP/view.jpg" | fold -w 100
-            echo "PICKER_IMAGE_END"
+          cat > "$RUNNER_TEMP/frame.swift" <<'SWIFT'
+          import AVFoundation
+          import AppKit
+
+          let asset = AVURLAsset(url: URL(fileURLWithPath: CommandLine.arguments[1]))
+          let generator = AVAssetImageGenerator(asset: asset)
+          generator.appliesPreferredTrackTransform = true
+          generator.maximumSize = CGSize(width: 550, height: 550)
+          let seconds = max(0, asset.duration.seconds - 4)
+          let time = CMTime(seconds: seconds, preferredTimescale: 600)
+          let image = try generator.copyCGImage(at: time, actualTime: nil)
+          let bitmap = NSBitmapImageRep(cgImage: image)
+          try bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.65])!.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+          SWIFT
+          xcrun swiftc "$RUNNER_TEMP/frame.swift" -o "$RUNNER_TEMP/frame"
+          for method in testExportProgressPresentsFileExporter testImportOpensFilePickerAndCanBeCancelled; do
+            dir="$RUNNER_TEMP/$method"
+            mkdir -p "$dir"
+            test_id="SoloLevelingUITests/$method()"
+            xcrun xcresulttool export attachments --path "$result" --output-path "$dir" --test-id "$test_id"
+            ls -lh "$dir"
+            cat "$dir/manifest.json"
+            for attachment in "$dir"/*.png "$dir"/*.jpg "$dir"/*.heic "$dir"/*.mp4 "$dir"/*.mov; do
+              if [[ ! -f "$attachment" ]]; then continue; fi
+              case "$attachment" in
+                *.mp4|*.mov) "$RUNNER_TEMP/frame" "$attachment" "$RUNNER_TEMP/view.jpg" ;;
+                *) sips -s format jpeg -s formatOptions 65 -Z 550 "$attachment" --out "$RUNNER_TEMP/view.jpg" >/dev/null ;;
+              esac
+              echo "PICKER_IMAGE_BEGIN $method ${attachment##*/}"
+              base64 < "$RUNNER_TEMP/view.jpg" | fold -w 100
+              echo "PICKER_IMAGE_END"
+            done
           done
